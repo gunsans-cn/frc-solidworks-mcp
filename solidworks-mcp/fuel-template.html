@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRC · FUEL 轮组装配检查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f6;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#12324b}
+main{max-width:1370px;margin:auto;padding:3vh 4vw}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,3vw,33px);letter-spacing:-.5px}h2{font-size:19px}small,.cap{font:600 12px/1.6 Consolas,monospace;letter-spacing:1px;color:#057971}.tag{border:1px solid #b6cfce;color:#14685d;padding:5px 11px;border-radius:6px;font-size:13px}nav{margin:20px 0 12px;justify-content:flex-start;gap:6px}
+button{border:1px solid #ccd7df;color:#23435b;background:white;font:inherit;cursor:pointer;padding:7px 14px;border-radius:8px}button[aria-pressed=true]{background:#123851;border-color:#123851;color:white}button:hover{border-color:#078077}#reset{margin-left:auto}
+article{display:grid;grid-template-columns:minmax(0,1fr) 300px;background:white;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #253c5210;border:1px solid #dae2e9}
+figure{margin:0;position:relative;background:radial-gradient(circle,#c4d5df 1px,transparent 1px) 50% 50%/23px 23px,#f8fafc;min-width:0}
+canvas{display:block;width:100%;height:clamp(405px,67vh,820px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}figcaption{position:absolute;bottom:7px;left:15px;color:#476177;background:#f8fafcce;font-size:12px;pointer-events:none}
+aside{padding:24px;border-left:1px solid #e4eaee}aside p{color:#4d6375;font-size:14px;margin:8px 0 18px}
+.row{padding:8px 0;border-bottom:1px solid #e4eaee;font-size:14px}b{font-variant-numeric:tabular-nums}i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+#note{background:#fff4dd;padding:13px;color:#855011;border-radius:8px;margin:20px 0 4px;font-size:14px}
+input{width:100%;accent-color:#087870;cursor:pointer}#status{color:#03776a;font-weight:bold;margin-bottom:10px}.foot{color:#4e6879;font-size:13px;margin-top:13px}
+@media(max-width:840px){main{padding:15px}article{grid-template-columns:1fr}canvas{height:min(80vw,490px)}aside{padding:15px}button{font-size:13px;padding:6px 9px}#reset{margin:0}.tag{display:none}}
+</style>
+<main><header><div><small>FRC 2026　 /　 FUEL　 +　 01</small><h1>两级对轮装配检查</h1></div><span class="tag">SOLIDWORKS　·　106 个零件实例</span></header>
+<nav><button>完整装配</button><button>内部轮组</button><button>分解视图</button><button>送球交接</button><button id="reset">复位</button></nav>
+<article><figure><canvas aria-label="装配三维视图"></canvas><figcaption>拖动旋转　·　滚轮缩放　·　双击复位</figcaption></figure>
+<aside><small id="index"></small><h2 id="title"></h2><p id="desc"></p>
+<div id="ball" hidden><label for="pos">球心 Y　<b id="y"></b> mm</label><input type="range" id="pos" min="-245" max="95" value="-75" step="0.5"><div id="status"></div></div>
+<div class="row"><span><i style="background:#223247"></i>上级轮间隙</span><b id="up"></b></div>
+<div class="row"><span><i style="background:#178874"></i>下级轮间隙</span><b id="lo"></b></div>
+<div class="row"><span>两级轴距</span><b>150 mm</b></div><div class="row"><span>导向净宽</span><b id="guide"></b></div>
+<div id="note"></div></aside></article>
+<p class="foot">模型来自原生 CAD 的三角网格和实例位置。分解位移和黄色球仅用于说明。已核对刚体干涉，尚未验证泡沫球变形、连续供球、传动或比赛合规性。</p></main>
+<script>/*DATA*/
+const colors={F_Panel:[16,80,126],F_MotorEnvelope:[32,45,63],F_Belt:[29,36,48],F_Core:[212,133,42],F_Guide:[22,159,154],F_Fly:[31,44,64],F_Feed:[23,136,116],F_Flange:[231,113,27],F_Pulley:[217,125,44],F_Tie:[65,100,129],ball:[255,193,11]};
+const mesh=[];
+function pt(i,j){
+ const a=Math.PI*i/32-Math.PI/2,b=Math.PI*j/32,r=s.fuel_diameter_mm/2;
+ return [r*Math.cos(a)*Math.cos(b),r*Math.sin(a),r*Math.cos(a)*Math.sin(b)];
+}
+for(let i=0;i<32;i++)for(let j=0;j<64;j++)mesh.push(...pt(i,j),...pt(i+1,j),...pt(i+1,j+1),...pt(i,j),...pt(i+1,j+1),...pt(i,j+1));
+g.parts.ball={mesh};
+function render(mode,w,h,az,el,zoom=1,Y=-75,fast=false){
+ const moveX=0,moveY=0,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ const scale=zoom*(mode===3?.85*Math.min(w/390,h/400):mode===2?.9*Math.min(w/688,h/550):.93*Math.min(w/490,h/420));
+ const depth=new Float32Array(w*h).fill(-1e6),img=new Uint8ClampedArray(w*h*4);
+ for(const i0 of mode===3?g.poses.concat([{key:'ball',pose:[1,0,0,0,1,0,0,0,1,s.axis_spacing_mm/2000,Y/1000,mid/1000]}]):g.poses){
+ const k=i0.key,t=i0.pose,local=t[11]*1000;
+ const cage=['F_Panel','F_Cap','F_Pin','F_Guide','F_Bearing'].includes(k);
+ if(mode===1&&((cage&&local<mid)||['F_Pulley','F_Flange','F_Belt'].includes(k)))continue;
+ if(mode===3&&k!=='ball'&&(!['F_Core','F_Fly','F_Feed'].includes(k)||Math.abs(local+19.05-mid)>.01))continue;
+ const dz=mode!==2?0:k==='F_Belt'?-188:k.startsWith('F_Motor')?91:cage?(local<mid?-92:92):0;
+ const v=g.parts[k].mesh,a=new Float64Array(v.length),[red,green,blue]=colors[k]||[151,169,185];
+ for(let i=0;i<v.length;i+=3){
+  const x=v[i]*t[0]+v[i+1]*t[3]+v[i+2]*t[6]+t[9]*1000-s.axis_spacing_mm/2,
+   y=v[i]*t[1]+v[i+1]*t[4]+v[i+2]*t[7]+t[10]*1000+75,
+   z=mid-(v[i]*t[2]+v[i+1]*t[5]+v[i+2]*t[8]+local+dz);
+  a[i]=w*(.5+moveX)+scale*(ca*x+sa*z);a[i+1]=h*(.5+moveY)-scale*(ce*y+se*(sa*x-ca*z));a[i+2]=scale*(se*y+ce*(-sa*x+ca*z)
+  );
+ }
+ for(let i=0;i<a.length;i+=9){
+  const ax=a[i],ay=a[i+1],az=a[i+2],bx=a[i+3],by=a[i+4],bz=a[i+5],cx=a[i+6],cy=a[i+7],cz=a[i+8];
+  const x1=bx-ax,x2=cx-ax,y1=by-ay,y2=cy-ay,z1=bz-az,z2=cz-az,D=x1*y2-x2*y1;
+  if(Math.abs(D)<1e-6)continue;
+  const L=Math.max(0,Math.floor(Math.min(ax,bx,cx))),R=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),T=Math.max(0,Math.floor(Math.min(ay,by,cy))),B=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+  let nx=(y1*z2-z1*y2)/D,ny=(z1*x2-x1*z2)/D,nz=1/Math.hypot(nx,ny,1);nx*=nz;ny*=nz;
+  const top=nx*-.35-ny*.75+nz*.56,edge=nx*.77+ny*.4+nz*.42;
+  const light=.41+.72*Math.max(0,top)+.29*Math.max(0,edge)+.12*nz;
+  const spark=8*nz+66*Math.pow(Math.max(0,-.2*nx-.36*ny+.91*nz),32)+48*Math.pow(Math.max(0,edge),16);
+  const dim=1;
+  for(let y=T;y<=B;y++)for(let x=L;x<=R;x++){
+   const u=((x-ax)*y2-(y-ay)*x2)/D,q=((y-ay)*x1-(x-ax)*y1)/D;
+   if(u<-.00001||q<-.00001||u+q>1.00001)continue;
+   const j=y*w+x,z=az+u*z1+q*z2;
+   if(z<=depth[j])continue;
+   const f=dim*light*(1.05-.11*y/h+.05*x/w);
+   depth[j]=z;img[j*4]=red*f+spark;img[j*4+1]=green*f+spark;img[j*4+2]=blue*f+spark;img[j*4+3]=255;
+  }
+ }
+ }
+ const d1=Math.max(2,Math.round(scale*.75)),d2=Math.max(d1+1,Math.round(scale*2.2));
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const j=y*w+x,z=depth[j];if(z<-9e5)continue;
+  let dark=z-Math.min(depth[j-1],depth[j+1],depth[j-w],depth[j+w])>2?.46:0;
+  if(!fast&&x>d2&&x<w-d2&&y>d2&&y<h-d2){
+   for(let k=0;k<2;k++){
+    const r=k?d2:d1,dy=r*w;
+    const shade=Math.min(2,Math.max(0,(depth[j-r]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j+r]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j-dy]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j+dy]-z)/r-.5));
+    dark+=shade*(k?.024:.048);
+   }
+  }
+  const f=1-Math.min(.74,dark);img[j*4]*=f;img[j*4+1]*=f;img[j*4+2]*=f;
+ }
+ return img;
+}
+
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),tabs=[...document.querySelectorAll('nav button')],ctx=c.getContext('2d');
+const views=[[-.64,.57,'完整装配','机架和传动各 1 组，进球和加速转子各 2 组。另有 8 个轴承直接装在顶层。'],[-.61,.58,'内部轮组','隐藏近侧板、对应支撑件和前端带传动，观察四根轴上的轮毂、隔套与挡圈。'],[-.87,.43,'轴向分解','沿轴线移开侧板、导向件、皮带和电机，查看各层的安装关系。分解方向仅作示意。'],[0,0,'球心沿中线移动','只显示中间一排轮。拖动滑块从下往上送入名义直径 150.114 mm 的球，观察轮面接触区。']];
+let mode,az,el,z,drag,timer,raf;
+function draw(fast=false){
+ clearTimeout(timer);cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(()=>{
+ const scale=Math.min(fast?.68:1.9,(fast?540:1680)/Math.max(c.clientWidth,c.clientHeight));
+ const w=c.width=Math.max(1,Math.round(c.clientWidth*scale)),h=c.height=Math.max(1,Math.round(c.clientHeight*scale));
+ const y=+$('pos').value;
+ $('y').textContent=y.toFixed(1);
+ const touch=(axis,d)=>Math.hypot(y-axis,s.axis_spacing_mm/2)<=(d+s.fuel_diameter_mm)/2;
+ $('status').textContent=touch(-150,98)?'下级轮接触区':touch(0,101.6)?'上级轮接触区':y>s.lower_release_y_mm&&y<s.upper_entry_y_mm?'交接区 · 两级均无接触':'轮组外 · 无接触';
+ ctx.putImageData(new ImageData(render(mode,w,h,az,el,z,y,fast),w,h),0,0);
+ if(fast)timer=setTimeout(()=>draw(),130);
+ });
+}
+function view(i){
+ mode=i;[az,el]=views[i];z=1;drag=null;
+ tabs.slice(0,4).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ $('title').textContent=views[i][2];$('index').textContent='0'+(i+1)+'  /  04';$('desc').textContent=views[i][3];$('ball').hidden=i!==3;$('pos').value=-75;
+ draw();
+}
+$('up').textContent=s.upper_gap_mm.toFixed(3)+' mm';$('lo').textContent=s.lower_gap_mm.toFixed(3)+' mm';$('guide').textContent=s.guide_gap_mm+' mm';
+$('note').textContent='交接区长 '+s.uncontacted_travel_mm.toFixed(1)+' mm。球心从 Y = '+s.lower_release_y_mm.toFixed(1)+' 到 '+s.upper_entry_y_mm.toFixed(1)+' mm 时，两级轮组均无法接触名义球面。';
+tabs.forEach((b,i)=>b.onclick=()=>view(i===4?mode:i));
+$('pos').oninput=()=>draw(true);
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;az+=(e.clientX-drag[0])*.009;el=Math.max(-1.56,Math.min(1.56,el+(e.clientY-drag[1])*.009));drag=[e.clientX,e.clientY];draw(true)};
+c.onpointercancel=c.onpointerup=()=>{drag=null;draw()};
+c.onwheel=e=>{e.preventDefault();z=Math.min(4,Math.max(.5,z*Math.exp(-e.deltaY*.001)));draw(true)};
+c.ondblclick=()=>view(mode);window.onresize=()=>draw();view(0);
+</script></html>

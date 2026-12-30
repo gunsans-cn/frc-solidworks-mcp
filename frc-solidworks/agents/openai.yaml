@@ -1,0 +1,4 @@
+interface:
+  display_name: "FRC 机器人建模 · SOLIDWORKS"
+  short_description: "专注 FRC 机器人机械设计、自主建模、零件选型、结构优化与模型修改"
+  default_prompt: "用 $frc-solidworks 带我画一套共用轴距的 FRC 传动侧板，并检查同步带中心距和装配空间。"

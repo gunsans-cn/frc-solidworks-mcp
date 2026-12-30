@@ -1,0 +1,8 @@
+*.exe
+*.dll
+*.pdb
+__pycache__/
+*.SLD*
+*.STEP
+*.mp4
+.env*

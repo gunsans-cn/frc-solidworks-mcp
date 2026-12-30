@@ -1,0 +1,184 @@
+using System;
+using System.Linq;
+using System.Text;
+using System.Web.Script.Serialization;
+using System.Collections.Generic;
+using System.Threading;
+using System.Globalization;
+using J = System.Collections.Generic.Dictionary<string,object>;
+
+internal static class Server {
+    const string Version="1.9.0";
+    static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
+    static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
+    static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }
+    static void Tool(string name,string description,bool read,J properties,params string[] required) {
+        catalog.Add(name,new J {
+            {"name",name},{"description",description},
+            {"inputSchema",new {type="object",properties,required,additionalProperties=false}},
+            {"annotations",new {readOnlyHint=read,destructiveHint=!read,openWorldHint=false,idempotentHint=read}}
+        });
+    }
+    static void Define() {
+        Tool("sw_frc_pivot_plan","Plan an FRC sensor yaw and tilt bracket. Two moving assemblies with physical stop geometry. Build checks 20 poses and 4 intentional overruns. No actuation or continuous collision analysis.",true,
+          new J{{"arm_length_mm",new{type="number",minimum=132,maximum=165}}});
+        Tool("sw_frc_bearing_select","Screen FRC bearings offline. All dimensions in mm, shaft nominal is diameter or hex across flats. Use 12.7 for 1/2 rounded hex, 4.826 for #10. Outer space is available diameter including flange. Missing geometry stays in review. Does not order.",true,
+          new J{{"shaft_profile",new{type="string",@enum=BearingSelection.Profiles}},
+                {"shaft_nominal_mm",new{type="number",minimum=.01,maximum=500}},
+                {"seat_od_mm",new{type="number",minimum=.01,maximum=500}},
+                {"axial_space_mm",new{type="number",minimum=.01,maximum=500}},
+                {"outer_space_mm",new{type="number",minimum=.01,maximum=500}},
+                {"quantity",new{type="integer",minimum=1,maximum=100000}}},"shaft_profile","shaft_nominal_mm","seat_od_mm");
+        Tool("sw_frc_fuel_plan","Plan a nested 2026 FRC foam FUEL module, mm. Opposed wheels and feed stage, simplified drive. Static CAD and rotation checks only. Building creates a new assembly with all parts and can take several minutes.",true,
+          new J{{"inside_width_mm",new{type="number",minimum=178,maximum=220}},{"compression_mm",new{type="number",minimum=4,maximum=10}}});
+        Tool("sw_frc_envelope_plan","Compute a convex tangent plate around 2-12 circular hole keep-outs in mm. Enter centers in the same frame, bore diameter and radial material per hole. Optional automatic rounded windows between holes. Zero depth means through. Indices start at zero. Review all interfaces before sw_frc_build.",true,
+          new J{{"holes_mm",new{type="array",minItems=2,maxItems=12,items=new{type="object",additionalProperties=false,
+              required=new[]{"x_mm","y_mm","diameter_mm","rim_mm"},properties=new{
+                x_mm=new{type="number",minimum=-400,maximum=400},y_mm=new{type="number",minimum=-400,maximum=400},
+                diameter_mm=new{type="number",minimum=3,maximum=80},rim_mm=new{type="number",minimum=2,maximum=30}}}}},
+            {"thickness_mm",new{type="number",minimum=3,maximum=12}},
+            {"web_mm",new{type="number",minimum=4,maximum=18}},
+            {"fillet_mm",new{type="number",minimum=1.5,maximum=6}},
+            {"pocket_depth_mm",new{type="number",minimum=0,maximum=10.5}},
+            {"windows",new{type="string",@enum=new[]{"auto","none"}}}},"holes_mm");
+        Tool("sw_frc_corner_plan","Plan an independent FRC corner plate study in mm, with a tangent opening, concentric reliefs, five counterbores and six pockets. Not an OEM replacement. Use sw_frc_build to make a new part.",true,
+          new J{{"leg_mm",new{type="number",minimum=158.75,maximum=190.5}},
+            {"thickness_mm",new{type="number",minimum=6.35,maximum=10}},
+            {"clearance_radius_mm",new{type="number",minimum=59.2,maximum=60}},
+            {"radial_wall_mm",new{type="number",minimum=3.5,maximum=4.2}},
+            {"pocket_depth_mm",new{type="number",minimum=2,maximum=8.5}}});
+        Tool("sw_frc_detail_plan","Plan a machined FRC part, mm. rib_plate has two bearing bores, front spotfaces and two diagonal-web reliefs. pocket_depth_mm=0 cuts through. hex_hub has a stepped pilot, internal hex and six counterbored holes. thickness_mm sets plate thickness or hub flange thickness. Omit irrelevant fields. Returns dimensions and a build token, no CAD changes.",true,
+          new J{{"profile",new{type="string",@enum=new[]{"rib_plate","hex_hub"}}},
+            {"thickness_mm",new{type="number",minimum=5,maximum=12}},
+            {"seat_depth_mm",new{type="number",minimum=1,maximum=10}},
+            {"pitch_mm",new{type="number",minimum=100,maximum=240}},
+            {"bore_mm",new{type="number",minimum=20,maximum=30}},
+            {"outer_radius_mm",new{type="number",minimum=3,maximum=10}},
+            {"web_mm",new{type="number",minimum=7,maximum=14}},
+            {"window_radius_mm",new{type="number",minimum=3,maximum=6}},
+            {"pocket_depth_mm",new{type="number",minimum=0,maximum=10.5}},
+            {"hex_af_mm",new{type="number",minimum=9.5,maximum=16}},
+            {"bolt_circle_mm",new{type="number",minimum=44,maximum=49}},
+            {"flange_od_mm",new{type="number",minimum=62,maximum=68}},
+            {"pilot_mm",new{type="number",minimum=23,maximum=29}},
+            {"rise_mm",new{type="number",minimum=4,maximum=22}}},"profile");
+        Tool("sw_frc_compare","Rank robot template shaft spacing options by minimum frame length for two identical open timing pulleys. Assumes no idler and ideal pitch lines. Check physical clearance and take-up separately.",true,
+            new J{{"belt_pitch_mm",new{type="number",minimum=1,maximum=20}},{"pulley_teeth",new{type="integer",minimum=5,maximum=300}},
+            {"belt_teeth",new{type="array",items=new{type="integer",minimum=5,maximum=2000},minItems=1,maxItems=64}},
+            {"roller_od_mm",new{type="number",minimum=20,maximum=56}},{"gap_min_mm",new{type="number",minimum=0,maximum=230}},
+            {"gap_max_mm",new{type="number",minimum=0,maximum=230}}},"belt_pitch_mm","pulley_teeth","belt_teeth","roller_od_mm","gap_min_mm","gap_max_mm");
+        Tool("sw_frc_plan","Plan a new FRC sideplate or twin roller module or robot concept (span 300..600, pitch 40..250, roller OD 20..56). Units mm. span_mm is the roller body length. For plate only, span and roller OD are ignored. Inspect clearances before building.",true,
+          new J{{"model",new{type="string",@enum=new[]{"plate","twin_roller","robot"}}},{"pitch_mm",new{type="number",minimum=40,maximum=500}},{"span_mm",new{type="number",minimum=50,maximum=900}},{"roller_od_mm",new{type="number",minimum=20,maximum=200}}},"model","pitch_mm","span_mm","roller_od_mm");
+        Tool("sw_frc_build","Create user-requested NEW FRC native files only. Starts a separate hidden SOLIDWORKS 2026 process. Builds, saves to a new directory, reopens and measures the generated model. Does not change existing projects. Allow several minutes.",false,new J{{"token",S("Single-use token from sw_frc_plan, sw_frc_detail_plan, sw_frc_corner_plan, sw_frc_envelope_plan sw_frc_fuel_plan or sw_frc_pivot_plan")}},"token");
+        Tool("sw_status","Attach to a running local SOLIDWORKS instance only. Inspect active document, configuration, revision, selection and edit state. Does not launch SOLIDWORKS.",true,new J());
+        Tool("sw_view","Return a PNG of the current active SOLIDWORKS model viewport, not the desktop. No camera changes. Use only for the user's requested model review.",true,new J());
+        Tool("sw_watch","Wait up to 15 seconds for a document, configuration or model revision change. Pass the previous revision string. Does not monitor the screen or run continuously.",true,
+          new J{{"revision",S("revision from sw_status")},{"seconds",new { type="integer",minimum=1,maximum=15}}},"revision");
+        foreach(string type in new[]{"features","dimensions","components","sketches"}) {
+            string desc=type=="sketches"?"Inspect 2D and 3D sketch constraint status without entering sketch edit mode. Unknown is inconclusive.":type=="features"?"Inspect feature names, type and rebuild errors including nested sketches.":type=="dimensions"?"Inspect model dimensions in mm or degrees by feature or dimension name. Only part driving dimensions can be edited.":"Inspect component names, referenced configurations and suppression in the active assembly.";
+            Tool("sw_"+type,desc+" Optional substring filter and zero-based offset into matching rows.",true,new J{
+                {"filter",S("Case insensitive substring")},{"offset",new {type="integer",minimum=0,maximum=100000}},{"limit",new {type="integer",minimum=1,maximum=100}}});
+        }
+        Tool("sw_plan_dimension","Read and validate a single driving dimension in the active part. Use exact name and revision from sw_dimensions. No model changes. A plan expires in 5 minutes and supersedes any previous plan.",true,
+          new J{{"revision",S("revision from sw_dimensions")},{"name",S("Exact dimension e.g. D1@Sketch1")},{"unit",new {type="string",@enum=new[]{"mm","deg"}}},{"value",new {type="number",exclusiveMinimum=0}}},"revision","name","unit","value");
+        Tool("sw_apply_dimension","Apply a previously planned change to the active PART in the current configuration only, then rebuild and verify. Requires a user-requested edit. Never saves. May affect dependent geometry.",false,
+          new J{{"token",S("Single-use token from sw_plan_dimension")}},"token");
+        Tool("sw_restore_dimension","Restore the last MCP dimension value in this session only if the part, configuration and revision have not changed. Rebuilds without saving. Not a full CAD undo.",false,
+          new J{{"token",S("restore_token from sw_apply_dimension")}},"token");
+    }
+    static int Integer(J a,string k,int fallback,int min,int max) {
+        if(!a.ContainsKey(k))return fallback;
+        if(!(a[k] is int)||(int)a[k]<min||(int)a[k]>max)throw new ArgumentException("Invalid "+k);
+        return (int)a[k];
+    }
+    static object Text(object data) { return new {type="text",text=json.Serialize(data)}; }
+    static object Call(J p) {
+        string name=(string)p["name"];
+        if(!catalog.ContainsKey(name))throw new ArgumentException("Unknown tool");
+        var a=p.ContainsKey("arguments")?(J)p["arguments"]:new J();
+        dynamic schema=catalog[name]["inputSchema"];
+        if(a==null || a.Keys.Except(((J)schema.properties).Keys).Any() || ((string[])schema.required).Except(a.Keys).Any())throw new ArgumentException("Invalid argument names");
+        foreach(var k in a.Keys)if(!k.EndsWith("_mm")&&!k.EndsWith("_teeth")&&k!="value"&&k!="limit"&&k!="offset"&&k!="seconds"&&k!="quantity"&&(!(a[k] is string)||String.IsNullOrWhiteSpace((string)a[k])||((string)a[k]).Length>512))throw new ArgumentException("Invalid "+k);
+        int limit=Integer(a,"limit",40,1,100),offset=Integer(a,"offset",0,0,100000);
+        string filter=a.ContainsKey("filter")?(string)a["filter"]:"";
+        var content=new List<object>();
+        if(name=="sw_frc_pivot_plan")content.Add(Text(Design.PivotPlan(a)));
+        else if(name=="sw_frc_bearing_select")content.Add(Text(BearingSelection.Select(a,Integer(a,"quantity",1,1,100000))));
+        else if(name=="sw_frc_fuel_plan")content.Add(Text(Design.FuelPlan(a)));
+        else if(name=="sw_frc_envelope_plan")content.Add(Text(Design.EnvelopePlan(a)));
+        else if(name=="sw_frc_corner_plan")content.Add(Text(Design.CornerPlan(a)));
+        else if(name=="sw_frc_detail_plan")content.Add(Text(Design.DetailPlan(a)));
+        else if(name=="sw_frc_compare")content.Add(Text(Design.Compare(a)));
+        else if(name=="sw_frc_plan")content.Add(Text(Design.Plan(a)));
+        else if(name=="sw_frc_build"){
+            string root=Environment.GetEnvironmentVariable("FRC_SW_OUTPUT_DIR")??System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Codex","FRC-Models");
+            if(!System.IO.Path.IsPathRooted(root)||root.StartsWith(@"\\"))throw new Exception("A local absolute output directory is required");
+            content.Add(Text(Design.Build((string)a["token"],root)));
+        }
+        else if(name=="sw_status")content.Add(Text(Cad.Status()));
+        else if(name=="sw_watch"){
+            int n=2*Integer(a,"seconds",8,1,15);
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            while(timer.ElapsedMilliseconds<n*500){
+                try {if(Cad.Active().Revision!=(string)a["revision"])break;}
+                catch(Exception){break;}
+                Thread.Sleep(500);
+            }
+            J state=Cad.Status();
+            state["changed"]=!state.ContainsKey("revision")||!Object.Equals(state["revision"],a["revision"]);
+            content.Add(Text(state));
+        } else if(name=="sw_view"){
+            Cad c=Cad.Active();
+            byte[] png=c.View();
+            content.Add(Text(c.Info()));
+            content.Add(new {type="image",mimeType="image/png",data=Convert.ToBase64String(png)});
+        } else if(name=="sw_plan_dimension"){
+            object v=a["value"];
+            if(!(v is int||v is long||v is decimal||v is double))throw new ArgumentException("Numeric value required");
+            double value=Convert.ToDouble(v,CultureInfo.InvariantCulture);
+            if(value<=0||Double.IsInfinity(value)||Double.IsNaN(value))throw new ArgumentException("Positive finite value required");
+            content.Add(Text(Edits.Plan((string)a["revision"],(string)a["name"],(string)a["unit"],value)));
+        } else if(name=="sw_apply_dimension"||name=="sw_restore_dimension"){
+            content.Add(Text(Edits.Apply(name=="sw_restore_dimension",(string)a["token"])));
+        } else {
+            content.Add(Text(Cad.Active().Page(name,filter,offset,limit)));
+        }
+        return new {content,isError=false};
+    }
+    static void Error(object id,int code,string message) {Send(new {jsonrpc="2.0",id,error=new {code,message}});}
+    static void Send(object response) {Console.WriteLine(json.Serialize(response));Console.Out.Flush();}
+    static void Handle(string line) {
+        J req;
+        try { req=json.DeserializeObject(line) as J; }
+        catch {Error(null,-32700,"Parse error");return;}
+        if(req==null||!req.ContainsKey("jsonrpc")||!Object.Equals(req["jsonrpc"],"2.0")||!req.ContainsKey("method")||!(req["method"] is string)){Error(null,-32600,"Invalid request");return;}
+        if(!req.ContainsKey("id"))return;
+        object id=req["id"],result;
+        J p=req.ContainsKey("params")?req["params"] as J:null;
+        switch((string)req["method"]){
+          case "initialize":
+            string ver=p!=null&&p.ContainsKey("protocolVersion")?p["protocolVersion"] as string:null;
+            if(!new[]{"2024-11-05","2025-03-26","2025-06-18","2025-11-25"}.Contains(ver))ver="2025-11-25";
+            result=new {protocolVersion=ver,capabilities=new {tools=new {listChanged=false}},serverInfo=new {name="solidworks",version=Version}};break;
+          case "ping":result=new J();break;
+          case "tools/list":result=new {tools=catalog.Values.ToArray()};break;
+          case "tools/call":
+            if(p==null||!p.ContainsKey("name")||!(p["name"] is string)||!catalog.ContainsKey((string)p["name"])){Error(id,-32602,"Unknown tool");return;}
+            try{result=Call(p);}catch(Exception e){result=new {isError=true,content=new[]{Text(new {error=e.Message})}};}
+            break;
+          default:Error(id,-32601,"Method not found");return;
+        }
+        Send(new {jsonrpc="2.0",id,result});
+    }
+    [STAThread] public static void Main() {
+        Console.InputEncoding=new UTF8Encoding(false);Console.OutputEncoding=new UTF8Encoding(false);
+        Thread.CurrentThread.CurrentCulture=CultureInfo.InvariantCulture;
+        Define();
+        string line;
+        while((line=Console.ReadLine())!=null){
+            try{if(line.Length>0)Handle(line);}catch(Exception e){Error(null,-32603,e.Message);}
+            GC.Collect();GC.WaitForPendingFinalizers();
+        }
+    }
+}
+

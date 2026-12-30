@@ -1,0 +1,139 @@
+[
+  {
+    "vendor": "REV",
+    "sku": "REV-21-1915-PK4",
+    "shaft_profiles": [
+      "hex",
+      "rounded_hex"
+    ],
+    "shaft_nominal_mm": 12.7,
+    "seat_od_mm": 28.575,
+    "width_mm": 7.95,
+    "outer_envelope_mm": 31.115,
+    "bore": "hex_af_12.7",
+    "pack": 4,
+    "source": "https://www.revrobotics.com/rev-21-1916-pk4/",
+    "step": "https://revrobotics.com/content/cad/REV-21-1915.STEP",
+    "sha256": "ee244e8454263bd9967b3943a9550907927e0e9777711c59cf644d3c73b8bc1b",
+    "solids": 1
+  },
+  {
+    "vendor": "REV",
+    "sku": "REV-21-1916-PK4",
+    "shaft_profiles": [
+      "rounded_hex"
+    ],
+    "shaft_nominal_mm": 12.7,
+    "seat_od_mm": 28.575,
+    "width_mm": 7.9375,
+    "outer_envelope_mm": 31.115,
+    "bore": "round_13.75",
+    "pack": 4,
+    "source": "https://www.revrobotics.com/rev-21-1916-pk4/",
+    "step": "https://revrobotics.com/content/cad/REV-21-1916.STEP",
+    "sha256": "3e16cb3f5f215288b8706eb8228d9580fea78c425eee536ef95195b5b98f02e6",
+    "solids": 1
+  },
+  {
+    "vendor": "REV",
+    "sku": "REV-21-3197-PK4",
+    "shaft_profiles": [
+      "rounded_hex"
+    ],
+    "shaft_nominal_mm": 12.7,
+    "seat_od_mm": 25.4,
+    "width_mm": 7.14248,
+    "outer_envelope_mm": 26.9875,
+    "bore": "round_13.75",
+    "pack": 4,
+    "source": "https://www.revrobotics.com/rev-21-1916-pk4/",
+    "step": "https://revrobotics.com/content/cad/REV-21-3197.STEP",
+    "sha256": "e5270016efd1a152620a54a5f542c7cd5cd191cd568e570d8543118510a675dd",
+    "solids": 1
+  },
+  {
+    "vendor": "REV",
+    "sku": "REV-21-3199-PK4",
+    "shaft_profiles": [
+      "number10_clearance"
+    ],
+    "shaft_nominal_mm": 4.826,
+    "seat_od_mm": 22.225,
+    "width_mm": 7.14248,
+    "outer_envelope_mm": 24.6,
+    "bore": "round_4.83",
+    "pack": 4,
+    "source": "https://www.revrobotics.com/rev-21-1916-pk4/",
+    "step": "https://revrobotics.com/content/cad/REV-21-3199.STEP",
+    "sha256": "cc8e314ada67ad7a3748407e9fc904e7e15168a72258ec88c64276c6f34b6365",
+    "solids": 1
+  },
+  {
+    "vendor": "REV",
+    "sku": "REV-21-2386",
+    "shaft_profiles": [
+      "dead_axle_needle"
+    ],
+    "shaft_nominal_mm": 19.05,
+    "seat_od_mm": 25.4,
+    "width_mm": 12.7,
+    "outer_envelope_mm": 25.4,
+    "bore": "needle_19.05",
+    "pack": null,
+    "source": "https://www.revrobotics.com/rev-21-1916-pk4/",
+    "step": "https://revrobotics.com/content/cad/REV-21-2386.STEP",
+    "sha256": "f52e98d36cab92f29f18f58f7a0f68216e87aaf90e1ba71ba974e84d358fa3f0",
+    "solids": 33
+  },
+  {
+    "vendor": "WCP",
+    "sku": "WCP-0781",
+    "shaft_profiles": [
+      "round"
+    ],
+    "shaft_nominal_mm": 12.7,
+    "seat_od_mm": 28.575,
+    "width_mm": 7.9502,
+    "outer_envelope_mm": null,
+    "bore": "round_12.7",
+    "pack": null,
+    "source": "https://docs.wcproducts.com/welcome/gearboxes/wcp-ss-flipped-gearbox-single-speed-2-stages/general-info/individual-components",
+    "step": null,
+    "sha256": null,
+    "solids": null
+  },
+  {
+    "vendor": "WCP",
+    "sku": "WCP-0785",
+    "shaft_profiles": [
+      "rounded_hex"
+    ],
+    "shaft_nominal_mm": 12.7,
+    "seat_od_mm": 28.575,
+    "width_mm": 7.9502,
+    "outer_envelope_mm": null,
+    "bore": "round_13.75",
+    "pack": null,
+    "source": "https://docs.wcproducts.com/welcome/gearboxes/wcp-ss-flipped-gearbox-single-speed-2-stages/general-info/individual-components",
+    "step": null,
+    "sha256": null,
+    "solids": null
+  },
+  {
+    "vendor": "WCP",
+    "sku": "WCP-0779",
+    "shaft_profiles": [
+      "round"
+    ],
+    "shaft_nominal_mm": 9.525,
+    "seat_od_mm": 22.225,
+    "width_mm": 7.112,
+    "outer_envelope_mm": null,
+    "bore": "round_9.525",
+    "pack": null,
+    "source": "https://docs.wcproducts.com/welcome/gearboxes/wcp-ss-flipped-gearbox-single-speed-2-stages/general-info/individual-components",
+    "step": null,
+    "sha256": null,
+    "solids": null
+  }
+]

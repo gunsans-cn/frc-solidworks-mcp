@@ -1,0 +1,13 @@
+{
+  "ball_d": 150,
+  "clear_bore_d": 200,
+  "available_r": 165,
+  "gap": 3,
+  "disks": [
+    ["Front motor", 135, 0, 35],
+    ["Rear guide", -105, 0, 30],
+    ["Side plate L", 105, 90, 0],
+    ["Side plate R", 105, -90, 0]
+  ],
+  "offsets": [[0, 0], [-15, 0], [-25, 0]]
+}
