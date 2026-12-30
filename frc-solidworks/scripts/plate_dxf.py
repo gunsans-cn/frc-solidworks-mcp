@@ -34,6 +34,12 @@ def export(info):
     s=info['spec']
     if s['profile']!='envelope_plate' or info['units']!='mm' or info['states'][-1]!='restored':
         raise ValueError('Requires inspected envelope plate in millimetres')
+    return export_contours(s,[info['tests'][0]['volume_mm3'],info['tests'][-1]['volume_mm3']])
+
+def export_contours(s,volumes):
+    """Write specified contours after reproducing the independent reference volumes."""
+    if not volumes or not all(math.isfinite(v) and v>0 for v in volumes):
+        raise ValueError('Missing reference volume')
     outer=[]
     for a in s['arcs']:
         outer.extend([(pt(a['start']),math.tan(a['sweep_rad']/4)),(pt(a['end']),0)])
@@ -41,7 +47,7 @@ def export(info):
     removed=sum(area(w) for w in windows)
     drills=sum(math.pi*(h['diameter_mm']/2)**2 for h in s['holes'])
     volume=(area(outer)-drills)*s['thickness_mm']-removed*(s['pocket_depth_mm'] or s['thickness_mm'])
-    if not all(math.isclose(volume,t['volume_mm3'],rel_tol=1e-7) for t in (info['tests'][0],info['tests'][-1])):
+    if not all(math.isclose(volume,v,rel_tol=1e-7) for v in volumes):
         raise ValueError('DXF geometry does not reproduce the saved solid volume')
     data=[]
     def emit(*pairs):

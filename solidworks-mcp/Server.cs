@@ -8,7 +8,7 @@ using System.Globalization;
 using J = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Server {
-    const string Version="1.9.0";
+    const string Version="1.10.0";
     static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
     static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
     static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }
@@ -20,6 +20,8 @@ internal static class Server {
         });
     }
     static void Define() {
+        Tool("sw_frc_vehicle_plan","Plan a 50-instance FRC chassis and pivot sweep. Two-stage path, intermediate mast collision control, continuous conservative arm bounds and 21 CAD poses after relocation. Several minutes to build.",true,
+          new J{{"standoff_mm",new{type="number",minimum=102,maximum=155}},{"mast_y_mm",new{type="number",minimum=105,maximum=155}}});
         Tool("sw_frc_pivot_plan","Plan an FRC sensor yaw and tilt bracket. Two moving assemblies with physical stop geometry. Build checks 20 poses and 4 intentional overruns. No actuation or continuous collision analysis.",true,
           new J{{"arm_length_mm",new{type="number",minimum=132,maximum=165}}});
         Tool("sw_frc_bearing_select","Screen FRC bearings offline. All dimensions in mm, shaft nominal is diameter or hex across flats. Use 12.7 for 1/2 rounded hex, 4.826 for #10. Outer space is available diameter including flange. Missing geometry stays in review. Does not order.",true,
@@ -69,7 +71,7 @@ internal static class Server {
             {"gap_max_mm",new{type="number",minimum=0,maximum=230}}},"belt_pitch_mm","pulley_teeth","belt_teeth","roller_od_mm","gap_min_mm","gap_max_mm");
         Tool("sw_frc_plan","Plan a new FRC sideplate or twin roller module or robot concept (span 300..600, pitch 40..250, roller OD 20..56). Units mm. span_mm is the roller body length. For plate only, span and roller OD are ignored. Inspect clearances before building.",true,
           new J{{"model",new{type="string",@enum=new[]{"plate","twin_roller","robot"}}},{"pitch_mm",new{type="number",minimum=40,maximum=500}},{"span_mm",new{type="number",minimum=50,maximum=900}},{"roller_od_mm",new{type="number",minimum=20,maximum=200}}},"model","pitch_mm","span_mm","roller_od_mm");
-        Tool("sw_frc_build","Create user-requested NEW FRC native files only. Starts a separate hidden SOLIDWORKS 2026 process. Builds, saves to a new directory, reopens and measures the generated model. Does not change existing projects. Allow several minutes.",false,new J{{"token",S("Single-use token from sw_frc_plan, sw_frc_detail_plan, sw_frc_corner_plan, sw_frc_envelope_plan sw_frc_fuel_plan or sw_frc_pivot_plan")}},"token");
+        Tool("sw_frc_build","Create user-requested NEW FRC native files only. Starts a separate hidden SOLIDWORKS 2026 process. Builds, saves to a new directory, reopens and measures the generated model. Does not change existing projects. Allow several minutes.",false,new J{{"token",S("Single-use token from sw_frc_plan, sw_frc_detail_plan, sw_frc_corner_plan, sw_frc_envelope_plan, sw_frc_fuel_plan, sw_frc_pivot_plan or sw_frc_vehicle_plan")}},"token");
         Tool("sw_status","Attach to a running local SOLIDWORKS instance only. Inspect active document, configuration, revision, selection and edit state. Does not launch SOLIDWORKS.",true,new J());
         Tool("sw_view","Return a PNG of the current active SOLIDWORKS model viewport, not the desktop. No camera changes. Use only for the user's requested model review.",true,new J());
         Tool("sw_watch","Wait up to 15 seconds for a document, configuration or model revision change. Pass the previous revision string. Does not monitor the screen or run continuously.",true,
@@ -102,7 +104,8 @@ internal static class Server {
         int limit=Integer(a,"limit",40,1,100),offset=Integer(a,"offset",0,0,100000);
         string filter=a.ContainsKey("filter")?(string)a["filter"]:"";
         var content=new List<object>();
-        if(name=="sw_frc_pivot_plan")content.Add(Text(Design.PivotPlan(a)));
+        if(name=="sw_frc_vehicle_plan")content.Add(Text(Design.VehiclePlan(a)));
+        else if(name=="sw_frc_pivot_plan")content.Add(Text(Design.PivotPlan(a)));
         else if(name=="sw_frc_bearing_select")content.Add(Text(BearingSelection.Select(a,Integer(a,"quantity",1,1,100000))));
         else if(name=="sw_frc_fuel_plan")content.Add(Text(Design.FuelPlan(a)));
         else if(name=="sw_frc_envelope_plan")content.Add(Text(Design.EnvelopePlan(a)));

@@ -29,21 +29,34 @@ internal sealed partial class Builder{
                 Require(expected.Length>0&&expected.All(k=>pair.Any(c=>FuelKey(c)==k)),"Unexpected collision "+string.Join(" / ",names));
                 results.Add(new {components=names,volume_mm3=hit.Volume*1e9});
             }
-            Require(results.Count==(expected.Length==0?0:expected[0]=="P_Tongue"?1:2),"Unexpected clash count "+results.Count);
+            Require(results.Count==(expected.Length==0?0:expected[0]=="P_Arm"?2:1),"Unexpected clash count "+results.Count);
             return results;
         }finally{m.Done();}
     }
-    void VerifyPivot(PivotSpec p){
+    void VerifyPivot(PivotSpec p,VehicleSpec vSpec=null){
+        bool vehicle=vSpec!=null;
         var all=FuelComponents(false);var top=FuelComponents(true);
-        Require(top.Length==6&&all.Length==19&&JointCount()==4,"Assembly counts");
+        Require(top.Length==(vehicle?13:6)&&all.Length==(vehicle?53:19)&&JointCount()==4,"Assembly counts");
         foreach(var i in all)Require(i.GetSuppression2()==2&&i.GetModelDoc2()!=null&&String.Equals(Path.GetDirectoryName(i.GetPathName()),folder,StringComparison.OrdinalIgnoreCase),"External reference "+i.Name2);
         var yaw=top.Single(c=>FuelKey(c)=="P_Yaw");var pitch=top.Single(c=>FuelKey(c)=="P_Pitch");
         Require(!yaw.IsFixed()&&!pitch.IsFixed(),"Axis locked");
         var samples=new List<object>();
         var cases=(from u in new[]{-60,-30,0,30,60} from v in new[]{-15,0,15,30} select XY(u,v)).ToList();
-        cases.AddRange(new[]{XY(-61,0),XY(61,0),XY(0,-16),XY(0,31),XY(0,0)});
+        IComponent2 mast=null;
+        if(vehicle){
+            mast=top.Single(c=>FuelKey(c)=="V_Mast");
+            var frame=top.Single(c=>FuelKey(c)=="V_Chassis");
+            var pos=Pose(Child(frame,"BatteryEnvelope"));
+            Require(frame.IsFixed()&&Near(pos[9]*1000,-105)&&Near(pos[10]*1000,200)&&Near(pos[11]*1000,-vSpec.Lift),"Battery pose");
+            CheckPosition(mast,VehicleSpec.postX,vSpec.postY,-vSpec.Lift);
+            cases.InsertRange(0,new[]{XY(30,0),XY(45,7.5),XY(60,15)});
+            cases.Add(XY(45,7.5));cases.Add(XY(0,0));
+            SetMast(mast,vSpec,VehicleSpec.probeY);
+        }else cases.AddRange(new[]{XY(-61,0),XY(61,0),XY(0,-16),XY(0,31),XY(0,0)});
         foreach(var pair in cases){
             Guard();
+            bool control=vehicle&&samples.Count<3;
+            if(vehicle&&samples.Count==3)SetMast(mast,vSpec,vSpec.postY);
             double u=pair[0]*Rad,v=pair[1]*Rad,a=Math.Cos(u),b=Math.Sin(u),c=Math.Cos(v),d=Math.Sin(v);
             Require(yaw.SetTransformAndSolve2(Transform(0,0,15,u)),"yaw");
             var arr=new double[]{a,b,0,-b*c,a*c,d,b*d,-a*d,c,0,0,.116,1,0,0,0};
@@ -56,16 +69,20 @@ internal sealed partial class Builder{
             var target=new[]{-56*a-k*b*c-10*b*d,-56*b+k*a*c+10*a*d,116+k*d-10*c};
             Require(Enumerable.Range(0,3).All(j=>Math.Abs(q[j+9]*1000-target[j])<.001),"Bridge motion");
             var expected=Math.Abs(pair[0])>60?new[]{"P_Tongue","P_Post"}:pair[1]<-15||pair[1]>30?new[]{"P_Arm","P_Limit"}:new string[0];
+            if(control&&samples.Count==1)expected=new[]{"V_Mast","P_Arm"};
             var hits=PivotClashes(expected);
             double gy=StopGap(true,u,p.arm),gp=StopGap(false,v,p.arm);
-            Require((Math.Min(gy,gp)<-.0001)==(hits.Count>0),"Nominal and CAD stop mismatch");
+            Require((Math.Min(gy,gp)<-.0001)==(!control&&hits.Count>0),"Nominal and CAD stop mismatch");
+            double? mastY=vehicle?(control?VehicleSpec.probeY:vSpec.postY):(double?)null;
+            double? bound=vehicle?VehicleSpec.Bound(pair[0],pair[1],mastY.Value):(double?)null;
+            Require(!vehicle||bound<=0||hits.Count==0,"Contradictory clearance bound");
             samples.Add(new {yaw_deg=pair[0],pitch_deg=pair[1],yaw_stop_mm=Math.Round(gy,6),pitch_stop_mm=Math.Round(gp,6),
-                bridge_origin_mm=target,outside=expected.Length>0,interferences=hits});
+                bridge_origin_mm=target,outside=!control&&expected.Length>0,control,mast_y_mm=mastY,arm_mast_bound_mm=bound,interferences=hits});
             FuelLog("yaw "+pair[0]+" pitch "+pair[1]+" collisions "+hits.Count);
         }
         Guard();int err=0,warn=0;
         Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0&&JointCount()==4&&doc.Save3(1,ref err,ref warn)&&err==0,"Home rebuild");
-        SaveStep(Path.Combine(folder,"FRC_SensorPivot.STEP"));
+        SaveStep(Path.Combine(folder,vehicle?"FRC_VehicleSweep.STEP":"FRC_SensorPivot.STEP"));
         var poses=new List<object>();var parts=new Dictionary<string,object>();
         foreach(var i in FuelComponents(false)){
             var part=i.GetModelDoc2() as IPartDoc;if(part==null)continue;
@@ -75,9 +92,9 @@ internal sealed partial class Builder{
             var body=(IBody2)((object[])part.GetBodies2(0,false))[0];
             parts[k]=new {mesh=mesh.Select(r=>Math.Round(r*1000,5)).ToArray(),volume_mm3=((double[])body.GetMassProperties(1))[3]*1e9};
         }
-        Require(poses.Count==17&&parts.Count==11,"Incomplete geometry");
+        Require(poses.Count==(vehicle?50:17)&&parts.Count==(vehicle?26:11),"Incomplete geometry");
         File.WriteAllText(Path.Combine(folder,"geometry.json"),DetailJson.Serialize(new {parts,poses}));
-        File.WriteAllText(Path.Combine(folder,"inspection.json"),DetailJson.Serialize(new {spec=p.Summary(),samples,part_count=17,types=11,mates=4,solidworks=app.RevisionNumber(),home_warnings=warn}));
+        File.WriteAllText(Path.Combine(folder,"inspection.json"),DetailJson.Serialize(new {spec=vehicle?vSpec.Summary():p.Summary(),samples,part_count=poses.Count,types=parts.Count,mates=4,solidworks=app.RevisionNumber(),home_warnings=warn}));
         FuelLog("Verified");
     }
     internal static object BuildPivot(string folder,PivotSpec p){

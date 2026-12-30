@@ -18,8 +18,14 @@ internal static class Design {
         internal Envelope envelope;
         internal FuelSpec fuel;
         internal PivotSpec pivot;
+        internal VehicleSpec vehicle;
     }
     static Spec pending;
+    internal static object VehiclePlan(J a){
+        pending=null;var s=new VehicleSpec(a);
+        pending=new Spec{kind="vehicle_sweep",vehicle=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
+        return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
+    }
     internal static object PivotPlan(J a){
         pending=null;var s=new PivotSpec(a);
         pending=new Spec{kind="sensor_pivot",pivot=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
@@ -108,6 +114,7 @@ internal static class Design {
         var files=new List<string>();
         var tests=new List<string>();
         try{
+            if(s.vehicle!=null)return Builder.VehicleBuild(target,s.vehicle);
             if(s.pivot!=null)return Builder.BuildPivot(target,s.pivot);
             if(s.fuel!=null)return Builder.FuelBuild(target,s.fuel);
             if(s.envelope!=null)return Builder.MakeEnvelope(target,s.envelope);

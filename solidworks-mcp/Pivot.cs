@@ -74,7 +74,7 @@ internal sealed partial class Builder {
     static IComponent2 Child(IComponent2 parent,string k){
         return ((object[])parent.GetChildren()).Cast<IComponent2>().Where(c=>FuelKey(c)==k).OrderBy(c=>Pose(c)[9]).First();
     }
-    void PivotTop(){
+    void PivotTop(bool attachFrame=false){
         New(true);
         var b=Place("P_Base",0,0,0,true);
         foreach(var a in YStops())Place("P_Post",a[0],a[1],0,true);
@@ -89,6 +89,7 @@ internal sealed partial class Builder {
         Mate(Face(axle,false,0),Face(support,false,0),false,8,false);
         Require(doc.EditRebuild3(),"Pitch rebuild");CheckPosition(pitch,0,0,116);
         Require(ClashCount()==0,"Home clash");
+        if(attachFrame)return;
         doc.ShowNamedView2("",7);doc.ViewZoomtofit2();Reopen(Save("FRC_SensorPivot"));
         FuelLog("Top assembly reopened");
     }

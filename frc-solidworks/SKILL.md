@@ -17,6 +17,8 @@ description: "仅用于 FIRST Robotics Competition (FRC) 机器人机械设计�
 
 ## 按实际请求工作
 
+- **整车联动与中途碰撞**。先读[整车运动与工程图复查](references/vehicle.md)。用 `sw_frc_vehicle_plan` 检查四轮底盘、双轴支架和立柱的布局，用户要求时再用 `sw_frc_build` 新建。报告控制组、改位后的实测姿态、连续几何下界及尚未覆盖的零件对。安装板图和清单与本次验收的模型版本绑定。
+
 - **旋转底座与俯仰机构**。相机支架先查[双轴配合与限位验证](references/pivot.md)。用 `sw_frc_pivot_plan` 规划，按用户要求用 `sw_frc_build` 新建。报告受测姿态和越界碰撞对，区分机械挡块、软件限位及连续运动验证。
 
 - **标准件选型与备料**。轴承先查[轴承选型与采购复核](references/bearings.md)，调用 `sw_frc_bearing_select`。分开报告名义匹配、资料不足、明确不匹配。包装数量只作为采购草案。其余标准件仍按厂商图纸和实物核实。

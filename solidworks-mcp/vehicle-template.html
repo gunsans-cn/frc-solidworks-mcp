@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRC 整车联动检查</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:4vw;font:15px/1.65 "Microsoft YaHei",sans-serif;background:#f1f5f8;color:#173852}
+h1{margin:0 0 20px;font-size:clamp(20px,3.5vw,32px)}small{letter-spacing:2px;color:#157a73;font-weight:700}
+article{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:white;border:1px solid #d6e0e8;border-radius:18px;overflow:hidden}
+canvas{display:block;width:100%;height:min(70vh,710px);background:radial-gradient(circle,#ccdbe2 1px,transparent 1px) center/24px 24px,#f8fbfc;touch-action:none;cursor:grab}
+aside{padding:28px}label{display:flex;justify-content:space-between;font-weight:700}input{width:100%;accent-color:#087f72;margin:10px 0 25px}
+button{background:#fff;padding:7px 10px;margin:3px 5px 5px 0;color:#204564;border:1px solid #b6cdd8;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}
+button:hover{background:#d8edf3}p{font-size:14px;color:#567182}#status{padding:12px;background:#e7f6f3;color:#126557;border-radius:9px;font-size:14px;margin:12px 0}
+#status.hit{color:#a03c14;background:#fff0de}#details{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:780px){article{grid-template-columns:1fr}canvas{height:75vw}aside{padding:18px}}
+</style>
+<style>
+button[aria-pressed=true]{background:#173852;color:white}aside{padding:22px}#track{margin:13px 0 5px;height:8px;border-radius:8px;background:#c2e5dc}
+#values{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:#126960}#details{min-height:34px}
+p{margin:8px 0 14px}input{margin:4px 0 10px}#summary{padding:12px 0;border-top:1px solid #d2dee7;color:#23415c;font-size:14px}
+</style>
+<small>FRC 　/　 MOTION REVIEW　 ·　 1.10</small>
+<h1>整车联动检查</h1>
+<article><canvas aria-label="整车三维模型，拖动旋转"></canvas><aside>
+<label>测试立柱位置</label>
+<button id="before">原位置</button><button id="after">调整后</button>
+<p id="coords"></p>
+<label for="time">联动进度 <b id="progress"></b></label>
+<div id="track"></div><input id="time" type="range" min="0" max="1000" step="1" value="500">
+<div id="values"><span id="yaw"></span><span id="pitch"></span></div>
+<div id="status"></div><div id="details"></div>
+<button data-t="0">起点</button><button data-t="500">中点</button><button data-t="1000">终点</button>
+<p><button id="zoom">局部放大</button><button id="reset">视角复位</button></p>
+<div id="summary"></div>
+</aside></article>
+<p>拖动模型旋转。红色立柱是测试件。红色区段为 STEP 复核的中部碰撞范围估计。局部视图隐藏底盘。局部间隙下界只用于排除碰撞，实际装车仍须纳入紧固件、线束和其他机构。</p>
+<script>/*MODEL*/
+function render(w,h,az,el,turn,lean,control,close,fast=false){
+ const moveX=0,moveY=0,scale=close?.93*Math.min(w/340,h/320):.94*Math.min(w/890,h/745);
+ const angle=Math.PI/180,U=Math.cos(turn*angle),V=Math.sin(turn*angle),C=Math.cos(lean*angle),D=Math.sin(lean*angle);
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ const depth=new Float32Array(w*h).fill(-1e6),img=new Uint8ClampedArray(w*h*4);
+ for(const item of g.poses){
+ const k=item.key,t=item.pose,v=g.parts[k].mesh,a=new Float64Array(v.length),tilt=item.instance.includes('P_Pitch-'),rot=tilt||item.instance.includes('P_Yaw-');
+ if(close&&item.instance.includes("V_Chassis-"))continue;
+ const col={V_Mast:[229,60,30],V_Riser:[124,146,159],V_Pad:[105,121,137],Wheel:[29,43,62],Rail:[50,89,126],Crossbar:[50,89,126],Deck:[94,117,139],Sideplate:[29,101,154],Roller:[230,163,59],BatteryEnvelope:[42,62,83],DriveEnvelope:[44,63,87],ControlEnvelope:[55,135,128],P_Base:[37,58,79],P_Deck:[18,95,142],P_Fork:[15,91,136],P_Bridge:[234,155,44],P_Arm:[15,142,118],P_Limit:[238,79,25],P_Post:[238,79,25],P_Tongue:[243,174,51],P_Thrust:[200,137,42]};
+ const [red,green,blue]=col[k]||[158,172,191];
+ for(let i=0;i<v.length;i+=3){
+  const X=v[i]*t[0]+v[i+1]*t[3]+v[i+2]*t[6]+1000*t[9],Y=v[i]*t[1]+v[i+1]*t[4]+v[i+2]*t[7]+1000*t[10]+(k==="V_Mast"&&control?58-r.spec.mast_y_mm:0),Z=v[i]*t[2]+v[i+1]*t[5]+v[i+2]*t[8]+1000*t[11];
+  const lateral=tilt?Y*C-(Z-116)*D:Y,x=(rot?X*U-lateral*V:X)+(close?75:161),y=(tilt?116+Y*D+(Z-116)*C:Z)-(close?109:0),z=-(rot?X*V+lateral*U:Y)+(close?54:0);
+  a[i]=w*(.5+moveX)+scale*(ca*x+sa*z);a[i+1]=h*(.5+moveY)-scale*(ce*y+se*(sa*x-ca*z));a[i+2]=scale*(se*y+ce*(-sa*x+ca*z)
+  );
+ }
+ for(let i=0;i<a.length;i+=9){
+  const ax=a[i],ay=a[i+1],az=a[i+2],bx=a[i+3],by=a[i+4],bz=a[i+5],cx=a[i+6],cy=a[i+7],cz=a[i+8];
+  const x1=bx-ax,x2=cx-ax,y1=by-ay,y2=cy-ay,z1=bz-az,z2=cz-az,D=x1*y2-x2*y1;
+  if(Math.abs(D)<1e-6)continue;
+  const L=Math.max(0,Math.floor(Math.min(ax,bx,cx))),R=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),T=Math.max(0,Math.floor(Math.min(ay,by,cy))),B=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+  let nx=(y1*z2-z1*y2)/D,ny=(z1*x2-x1*z2)/D,nz=1/Math.hypot(nx,ny,1);nx*=nz;ny*=nz;
+  const top=nx*-.35-ny*.75+nz*.56,edge=nx*.77+ny*.4+nz*.42;
+  const light=.41+.72*Math.max(0,top)+.29*Math.max(0,edge)+.12*nz;
+  const spark=8*nz+66*Math.pow(Math.max(0,-.2*nx-.36*ny+.91*nz),32)+48*Math.pow(Math.max(0,edge),16);
+  const dim=1;
+  for(let y=T;y<=B;y++)for(let x=L;x<=R;x++){
+   const u=((x-ax)*y2-(y-ay)*x2)/D,q=((y-ay)*x1-(x-ax)*y1)/D;
+   if(u<-.00001||q<-.00001||u+q>1.00001)continue;
+   const j=y*w+x,z=az+u*z1+q*z2;
+   if(z<=depth[j])continue;
+   const f=dim*light*(1.05-.11*y/h+.05*x/w);
+   depth[j]=z;img[j*4]=red*f+spark;img[j*4+1]=green*f+spark;img[j*4+2]=blue*f+spark;img[j*4+3]=255;
+  }
+ }
+ }
+ const d1=Math.max(2,Math.round(scale*.75)),d2=Math.max(d1+1,Math.round(scale*2.2));
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const j=y*w+x,z=depth[j];if(z<-9e5)continue;
+  let dark=z-Math.min(depth[j-1],depth[j+1],depth[j-w],depth[j+w])>2?.46:0;
+  if(!fast&&x>d2&&x<w-d2&&y>d2&&y<h-d2){
+   for(let k=0;k<2;k++){
+    const r=k?d2:d1,dy=r*w;
+    const shade=Math.min(2,Math.max(0,(depth[j-r]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j+r]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j-dy]-z)/r-.5))+Math.min(2,Math.max(0,(depth[j+dy]-z)/r-.5));
+    dark+=shade*(k?.024:.048);
+   }
+  }
+  const f=1-Math.min(.74,dark);img[j*4]*=f;img[j*4+1]*=f;img[j*4+2]*=f;
+ }
+ return img;
+}
+
+
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),ctx=cv.getContext('2d');
+let control=true,closeup=false,az=.62,el=.61,task,id,drag;
+function calc(t,control){
+ const u=30+30*t,v=15*t;
+ const sample=r.samples.find(q=>q.control===control&&Math.abs(q.yaw_deg-u)<1e-6&&Math.abs(q.pitch_deg-v)<1e-6);
+ const z=u*Math.PI/180,s=v*Math.PI/180,X=r.spec.mast_x_mm,Y=control?58:r.spec.mast_y_mm;
+ const A=Math.cos(z)*X+Math.sin(z)*Y,B=-Math.sin(z)*X+Math.cos(z)*Y;
+ const b=Math.hypot(Math.max(0,Math.abs(A)-64),Math.max(0,B-148*Math.cos(s)-14*Math.sin(s),-22*Math.cos(s)-B-14*Math.sin(s)))-3;
+ const q=(control?audit.control:audit.relocated).find(j=>Math.abs(j.t-t)<1e-6);
+ const band=audit.central_contact_t_brackets;
+ return {u,v,Y,b,q,sample,inside:control&&t>=band[0][1]&&t<=band[1][0]};
+}
+function draw(fast=false){
+ cancelAnimationFrame(id);clearTimeout(task);
+ id=requestAnimationFrame(()=>{
+ const t=+$('time').value/1000,{u,v,Y,b,q,sample,inside}=calc(t,control);
+ $('yaw').textContent='底座 '+u.toFixed(2)+'°';$('pitch').textContent='俯仰 '+v.toFixed(2)+'°';
+ $('progress').textContent=(100*t).toFixed(1)+'%';
+ $('coords').textContent='立柱中心 X = −144 mm，Y = '+Y+' mm';
+ $('before').setAttribute('aria-pressed',control);$('after').setAttribute('aria-pressed',!control);
+ const hit=sample&&sample.interferences.length;
+ $('status').className=hit||inside?'hit':'';
+ $('status').textContent=sample?(hit?'SOLIDWORKS 实测碰撞':'SOLIDWORKS 实测无穿透'):inside?'落在估计碰撞区间内':b>0?'包络计算排除摆臂与立柱干涉':'包络接近，需复核实体';
+ $('details').textContent=hit?sample.interferences[0].components.join(' × ')+'　交叠 '+sample.interferences[0].volume_mm3.toFixed(2)+' mm³':q?'STEP 复测最小间隙 '+q.closest.clearance_mm.toFixed(2)+' mm':b>0?'立柱与俯仰组件至少相隔 '+b.toFixed(2)+' mm':'该位置没有离散实测记录';
+ const [[l1,l2],[h1,h2]]=audit.central_contact_t_brackets;
+ const lo=((l1+l2)*50).toFixed(1),hi=((h1+h2)*50).toFixed(1);
+ $('track').style.background=control?'linear-gradient(90deg,#c2e5dc '+lo+'%,#d44b32 '+lo+'% '+hi+'%,#c2e5dc '+hi+'%)':'#c2e5dc';
+ $('summary').textContent=control?'两端均通过。中部碰撞约在 '+lo+'% 至 '+hi+'% 之间。':'调整后实测 21 个不同姿态。俯仰组件与立柱全行程的径向间隙下界为 '+audit.pitch_to_mast_radial_bound_mm.toFixed(2)+' mm。';
+ $('zoom').textContent=closeup?'显示整车':'局部放大';
+ const z=Math.min(fast?.75:1.8,(fast?520:1500)/Math.max(cv.clientWidth,cv.clientHeight)),w=cv.width=Math.max(1,Math.round(cv.clientWidth*z)),h=cv.height=Math.max(1,Math.round(cv.clientHeight*z));
+ ctx.putImageData(new ImageData(render(w,h,az,el,u,v,control,closeup,fast),w,h),0,0);
+ if(fast)task=setTimeout(()=>draw(),125);
+ });
+}
+$('before').onclick=()=>{control=true;draw()};$('after').onclick=()=>{control=false;draw()};
+$('zoom').onclick=()=>{closeup=!closeup;az=closeup?.16:.62;el=closeup?1.05:.61;draw()};
+$('reset').onclick=()=>{az=.62;el=.61;draw()};$('time').oninput=()=>draw(true);
+for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{$('time').value=b.dataset.t;draw()};
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;az+=(e.clientX-drag[0])*.01;el=Math.max(-1.56,Math.min(1.56,el+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw(true)};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;draw()};
+window.onresize=()=>draw();draw();
+</script></html>
