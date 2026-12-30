@@ -5,20 +5,21 @@ ap=argparse.ArgumentParser()
 ap.add_argument('exe',type=Path)
 ap.add_argument('--root',type=Path,default=Path('outputs/FRC-Vehicle'))
 ap.add_argument('--build',action='store_true')
+ap.add_argument('--guard',action='store_true')
 args=ap.parse_args()
 proc=subprocess.Popen([str(args.exe.resolve())],stdin=-1,stdout=-1,encoding='utf8',env=dict(os.environ,FRC_SW_OUTPUT_DIR=str(args.root.resolve())))
 def req(method,**params):
     proc.stdin.write(json.dumps(dict(jsonrpc='2.0',id=1,method=method,params=params))+'\n')
     proc.stdin.flush()
     return json.loads(proc.stdout.readline())['result']
-def call(bad=False,name='vehicle_plan',**kw):
+def call(bad=False,name='guard_plan' if args.guard else 'vehicle_plan',**kw):
     r=req('tools/call',name='sw_frc_'+name,arguments=kw)
     d=json.loads(r['content'][0]['text'])
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.10.0'
-    assert len(req('tools/list')['tools'])==20
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.11.0'
+    assert len(req('tools/list')['tools'])==21
     for h in [102,105,155]:
         for y in [105,110,155]:
             p=call(standoff_mm=h,mast_y_mm=y)
@@ -31,6 +32,21 @@ try:
     for v in [dict(standoff_mm=101),dict(mast_y_mm=156),dict(mast_y_mm=True),dict(tilt_mm=3)]:
         call(True,**v)
     call(True,'build',token=p['token'])
+    if args.guard:
+        bearing=call(name='bearing_select',shaft_profile='rounded_hex',shaft_nominal_mm=12.7,
+                     seat_od_mm=28.575,outer_space_mm=31.115,axial_space_mm=7.9375,quantity=4)
+        choice,=bearing['matches']
+        assert choice['part']['sku']=='REV-21-1916-PK4' and choice['packs']==1 and choice['surplus']==0
+        for radius in (108,112,114):
+            p=call(inner_radius_mm=radius)
+            g=p['parameters']['guard']
+            assert p['model']=='guard_vehicle' and g['inner_radius_mm']==radius
+            assert g['tie_clearance_lower_mm']>0 and g['roller_radial_clearance_lower_mm']>0
+            assert abs(g['remaining_floor_mm']-4.35)<1e-8
+        for bad in (107.99,114.01,True,'112'):
+            call(True,inner_radius_mm=bad)
+    else:
+        call(True,inner_radius_mm=112)
     print('Vehicle plan PASS',flush=True)
     if args.build:
         plan=call()
@@ -39,7 +55,11 @@ try:
         assert root.parent==args.root.resolve()
         data=json.loads((root/'inspection.json').read_text())
         assert data['spec']==plan['parameters'] and data['mates']==4
-        assert len(list(root.glob('*.SLDPRT')))==26 and len(list(root.glob('*.SLDASM')))==4
+        assert len(list(root.glob('*.SLDPRT')))==(28 if args.guard else 26) and len(list(root.glob('*.SLDASM')))==4
+        if args.guard:
+            gd=json.loads((root/'guard.json').read_text())
+            assert gd['spec']==data['spec']['guard'] and 19<gd['reduction_percent']<21
+            assert all(len(gd[k])==3 for k in ('hood','panel'))
         s=data['samples']
         assert len(s)==25 and [len(r['interferences']) for r in s]==[0,1,0]+[0]*22
         assert sum(i['control'] for i in s)==3 and s[1]['interferences'][0]['volume_mm3']>0

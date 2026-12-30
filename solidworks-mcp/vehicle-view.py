@@ -3,7 +3,7 @@ from pathlib import Path
 import sys,json,hashlib
 def generate(folder):
     g,r,a=[json.loads((folder/f).read_text(encoding='utf8')) for f in ('geometry.json','inspection.json','sweep-check.json')]
-    if (len(g['poses'])!=50 or len(r['samples'])!=25 or r['spec']['profile']!='vehicle_sweep'
+    if (len(g['poses'])!=(53 if r['spec'].get('guard') else 50) or a['geometry_sha256']!=hashlib.sha256((folder/'geometry.json').read_bytes()).hexdigest() or len(r['samples'])!=25 or r['spec']['profile']!='vehicle_sweep'
         or a['step_sha256']!=hashlib.sha256((folder/'FRC_VehicleSweep.STEP').read_bytes()).hexdigest()
         or not (folder/'build.log').read_text().strip().endswith('Verified')):
         raise ValueError('Need a verified assembly with its matching independent check')

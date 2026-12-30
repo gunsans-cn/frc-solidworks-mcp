@@ -34,9 +34,9 @@ internal sealed partial class Builder{
         }finally{m.Done();}
     }
     void VerifyPivot(PivotSpec p,VehicleSpec vSpec=null){
-        bool vehicle=vSpec!=null;
+        bool vehicle=vSpec!=null,guarded=vehicle&&vSpec.guard!=null;
         var all=FuelComponents(false);var top=FuelComponents(true);
-        Require(top.Length==(vehicle?13:6)&&all.Length==(vehicle?53:19)&&JointCount()==4,"Assembly counts");
+        Require(top.Length==(vehicle?13:6)&&all.Length==(vehicle?(guarded?56:53):19)&&JointCount()==4,"Assembly counts");
         foreach(var i in all)Require(i.GetSuppression2()==2&&i.GetModelDoc2()!=null&&String.Equals(Path.GetDirectoryName(i.GetPathName()),folder,StringComparison.OrdinalIgnoreCase),"External reference "+i.Name2);
         var yaw=top.Single(c=>FuelKey(c)=="P_Yaw");var pitch=top.Single(c=>FuelKey(c)=="P_Pitch");
         Require(!yaw.IsFixed()&&!pitch.IsFixed(),"Axis locked");
@@ -92,7 +92,7 @@ internal sealed partial class Builder{
             var body=(IBody2)((object[])part.GetBodies2(0,false))[0];
             parts[k]=new {mesh=mesh.Select(r=>Math.Round(r*1000,5)).ToArray(),volume_mm3=((double[])body.GetMassProperties(1))[3]*1e9};
         }
-        Require(poses.Count==(vehicle?50:17)&&parts.Count==(vehicle?26:11),"Incomplete geometry");
+        Require(poses.Count==(vehicle?(guarded?53:50):17)&&parts.Count==(vehicle?(guarded?28:26):11),"Incomplete geometry");
         File.WriteAllText(Path.Combine(folder,"geometry.json"),DetailJson.Serialize(new {parts,poses}));
         File.WriteAllText(Path.Combine(folder,"inspection.json"),DetailJson.Serialize(new {spec=vehicle?vSpec.Summary():p.Summary(),samples,part_count=poses.Count,types=parts.Count,mates=4,solidworks=app.RevisionNumber(),home_warnings=warn}));
         FuelLog("Verified");

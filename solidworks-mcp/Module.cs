@@ -62,8 +62,8 @@ internal sealed partial class Builder {
             if(f.GetTypeName2()=="RefPlane"&&++n==2)return f;
         throw new Exception("No radial reference plane");
     }
-    void RigidPair(IComponent2 shaft,IComponent2 roller,double shaftD,double offset=20){
-        Mate(Face(shaft,true,shaftD),Face(roller,true,shaftD),true,0,false);
+    void RigidPair(IComponent2 shaft,IComponent2 roller,double shaftD,double offset=20,double rollerD=0){
+        Mate(Face(shaft,true,shaftD),Face(roller,true,rollerD>0?rollerD:shaftD),true,0,false);
         Mate(Face(shaft,false,0),Face(roller,false,0),false,offset,false);
         Guard();doc.ClearSelection2(true);
         Require(AngularPlane(shaft).Select2(false,1)&&AngularPlane(roller).Select2(true,1),"Select radial planes");
@@ -108,10 +108,10 @@ internal sealed partial class Builder {
         Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0,"Assembly needs rebuild");
         doc.ShowNamedView2("",7);doc.ViewZoomtofit2();
     }
-    internal void VerifyModule(double pitch,double length,double plateT,bool robot=false,string sourceFolder=null){
+    internal void VerifyModule(double pitch,double length,double plateT,bool robot=false,string sourceFolder=null,bool guard=false){
         Guard();
         var list=((object[])Assy.GetComponents(false)).Cast<IComponent2>().ToArray();
-        Require(list.Length==(robot?27:10)&&list.All(c=>c.GetModelDoc2()!=null&&c.GetSuppression2()==2),"Unresolved assembly");
+        Require(list.Length==(robot?27:10)+(guard?3:0)&&list.All(c=>c.GetModelDoc2()!=null&&c.GetSuppression2()==2),"Unresolved assembly");
         Require(list.All(c=>Path.GetDirectoryName(c.GetPathName()).Equals(sourceFolder??folder,StringComparison.OrdinalIgnoreCase)),"External component path");
         if(robot)VerifyChassis(list,pitch,length);
         double start=plateT+5;
@@ -123,6 +123,7 @@ internal sealed partial class Builder {
             foreach(double angle in new[]{.35,-.65,0}){
                 Require(shaft.SetTransformAndSolve2(Transform(x,0,start-20,angle)),"Rotation solve");
                 Require(doc.EditRebuild3(),"Motion rebuild");
+                if(guard)Require(ClashCount()==0,"Drive interference at "+angle);
                 CheckPosition(shaft,x,0,start-20);CheckPosition(roll,x,0,start);
                 foreach(var c in new[]{shaft,roll}){
                     var t=Pose(c);

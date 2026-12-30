@@ -8,7 +8,9 @@ using J=System.Collections.Generic.Dictionary<string,object>;
 internal sealed class VehicleSpec {
     internal const double arm=148,postX=-144,probeY=58,radius=3;
     internal readonly double height,postY;
-    internal VehicleSpec(J a){
+    internal readonly GuideSpec guard;
+    internal VehicleSpec(J a,bool guarded=false){
+        if(guarded)guard=new GuideSpec(a);
         height=Precise.Read(a,"standoff",105,102,155);
         postY=Precise.Read(a,"mast_y",110,105,155);
     }
@@ -43,7 +45,7 @@ internal sealed class VehicleSpec {
             lower_bound_mm=rows.Min(r=>r[2])};
     }
     internal object Summary(){
-        return new {profile="vehicle_sweep",standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
+        return new {profile="vehicle_sweep",guard=guard==null?null:guard.Summary(),standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
             battery_top_mm=166.878-Lift,tilt_floor_bound_mm=116-arm*Math.Sin(Math.PI/12)-14,
             arm_to_battery_vertical_bound_mm=116-arm*Math.Sin(Math.PI/12)-14-(166.878-Lift),
             mast_radial_bound_mm=Math.Sqrt(postX*postX+postY*postY)-Reach-radius,
@@ -53,6 +55,25 @@ internal sealed class VehicleSpec {
     }
 }
 internal sealed partial class Builder {
+    void ReloadFrame(){
+        Guard();
+        var list=(object[])app.GetDocuments();
+        Require(list.Length==app.GetDocumentCount()&&list.Cast<IModelDoc2>().All(d=>owned.Contains(d)&&
+            String.Equals(Path.GetDirectoryName(d.GetPathName()),folder,StringComparison.OrdinalIgnoreCase)),
+            "Frame inventory changed");
+        app.CloseAllDocuments(true);
+        Require(!app.Visible&&app.GetDocumentCount()==0,"Private frame did not close");
+        doc=null;sk=null;list=null;owned.Clear();
+        GC.Collect();GC.WaitForPendingFinalizers();
+        int err=0,warn=0;
+        doc=app.OpenDoc6(Path.Combine(folder,"V_Chassis.SLDASM"),2,1,"",ref err,ref warn) as IModelDoc2;
+        Require(err==0&&doc!=null,"Frame reopen "+err);
+        owned.Add(doc);Guard();
+        Assy.ResolveAllLightWeightComponents(false);
+        Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0&&JointCount()==18,"Frame rebuild");
+        VerifyModule(115,440,6.35,true,null,true);
+        FuelLog("Chassis reloaded and drive retested");
+    }
     void VehicleFrame(VehicleSpec s){
         const double pitch=115,length=440;
         var files=new List<string>();var tests=new List<string>();
@@ -60,11 +81,19 @@ internal sealed partial class Builder {
             Round(name,od/1000,depth/1000,id/1000);Save(name);
             CheckVolume(Math.PI*(od*od-id*id)*depth/4);
         };
-        Plate(.115,.025,.06,.028575,.00635);CheckPitch(pitch,28.575);Save("Sideplate");
-        make("Shaft",12.7,length+40,0);make("Roller",50,length,12.7);make("Support",28.575,6.35,12.7);
+        if(s.guard!=null){GuideParts(s.guard);GuardDriveParts();}
+        else{
+            Plate(.115,.025,.06,.028575,.00635);CheckPitch(pitch,28.575);Save("Sideplate");
+            make("Shaft",12.7,length+40,0);make("Roller",50,length,12.7);make("Support",28.575,6.35,12.7);
+        }
         FrameParts(pitch,length,files,tests,make);
-        Assemble(pitch,length,12.7,6.35,true);
-        VerifyModule(pitch,length,6.35,true);RecordGroup("V_Chassis",27,18);
+        if(s.guard!=null){
+            GuardModule(true);RecordGroup("V_Chassis",30,18);
+            ReloadFrame();
+        }else{
+            Assemble(pitch,length,12.7,6.35,true);
+            VerifyModule(pitch,length,6.35,true);RecordGroup("V_Chassis",27,18);
+        }
         Round("Riser",.016,s.height/1000,.0066);Register("V_Riser",.12,.56,.52);
         New(false);var origin=Datum();sk.AddToDB=false;Relation("sgFIXED",origin);
         Polygon(new[]{XY(-80,-80),XY(80,-80),XY(80,80),XY(-80,80)},origin,"Pad");
@@ -101,6 +130,6 @@ internal sealed partial class Builder {
             var p=new PivotSpec(new J());
             b.FuelLog("Start vehicle build");b.VehicleFrame(v);b.PivotParts(p);b.PivotGroups(p);b.VehicleAttach(v);b.VerifyPivot(p,v);
         }
-        return new {model="vehicle_sweep",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=24};
+        return new {model=v.guard==null?"vehicle_sweep":"guard_vehicle",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=24};
     }
 }

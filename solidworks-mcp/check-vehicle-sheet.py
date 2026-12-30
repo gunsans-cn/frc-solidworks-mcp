@@ -20,7 +20,8 @@ def check(root,folder):
     for name,h in meta['files'].items():
         require(Path(name).name==name and digest(folder/name)==h,'Revision mismatch '+name)
     rows=list(csv.reader((folder/'BOM.csv').open(encoding='utf-8-sig')))[1:]
-    require(len(rows)==26 and sum(int(row[2]) for row in rows)==50,'BOM totals')
+    guarded=audit['valid_solids']==53
+    require(len(rows)==(28 if guarded else 26) and sum(int(row[2]) for row in rows)==(53 if guarded else 50)==audit['valid_solids'],'BOM totals')
     actual=Counter(i['key'] for i in read(root/'geometry.json')['poses'])
     for row in rows:
         require(row[0]==rev and Path(row[1]).name==row[1] and digest(root/row[1])==row[-1],'BOM file mismatch')
@@ -54,5 +55,5 @@ def check(root,folder):
     require(obs==sorted(p['holes_mm']),'Hole locations')
     v=(area-sum(math.pi*e.dxf.radius**2 for e in holes))*p['thickness_mm']
     require(abs(v-p['volume_mm3'])<.00001,'DXF volume')
-    print('Verified',rev,'26 rows / 50 instances, closed 1:1 mm profile, four R10 corners, four holes. Volume',v)
+    print('Verified',rev,len(rows),'rows /',audit['valid_solids'],'instances, closed 1:1 mm profile, four R10 corners, four holes. Volume',v)
 if __name__=='__main__':check(Path(sys.argv[1]),Path(sys.argv[2]))

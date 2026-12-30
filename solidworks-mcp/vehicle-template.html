@@ -16,7 +16,7 @@ button[aria-pressed=true]{background:#173852;color:white}aside{padding:22px}#tra
 #values{display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:#126960}#details{min-height:34px}
 p{margin:8px 0 14px}input{margin:4px 0 10px}#summary{padding:12px 0;border-top:1px solid #d2dee7;color:#23415c;font-size:14px}
 </style>
-<small>FRC 　/　 MOTION REVIEW　 ·　 1.10</small>
+<small>FRC 　/　 MOTION REVIEW　 ·　 1.11</small>
 <h1>整车联动检查</h1>
 <article><canvas aria-label="整车三维模型，拖动旋转"></canvas><aside>
 <label>测试立柱位置</label>
@@ -27,24 +27,25 @@ p{margin:8px 0 14px}input{margin:4px 0 10px}#summary{padding:12px 0;border-top:1
 <div id="values"><span id="yaw"></span><span id="pitch"></span></div>
 <div id="status"></div><div id="details"></div>
 <button data-t="0">起点</button><button data-t="500">中点</button><button data-t="1000">终点</button>
-<p><button id="zoom">局部放大</button><button id="reset">视角复位</button></p>
+<p><button id="zoom">局部放大</button><button id="guide" hidden>双滚筒</button><button id="cover" hidden>隐藏罩板</button><button id="reset">视角复位</button></p>
 <div id="summary"></div>
 </aside></article>
-<p>拖动模型旋转。红色立柱是测试件。红色区段为 STEP 复核的中部碰撞范围估计。局部视图隐藏底盘。局部间隙下界只用于排除碰撞，实际装车仍须纳入紧固件、线束和其他机构。</p>
+<p>拖动模型旋转。红色立柱是测试件。红色区段为 STEP 复核的中部碰撞范围估计。转台放大视图隐藏底盘。局部间隙下界只用于排除碰撞，实际装车仍须纳入紧固件、线束和其他机构。</p>
 <script>/*MODEL*/
 function render(w,h,az,el,turn,lean,control,close,fast=false){
- const moveX=0,moveY=0,scale=close?.93*Math.min(w/340,h/320):.94*Math.min(w/890,h/745);
+ const moveX=0,moveY=0,guide=close==='guard'||close==='open',scale=guide?.93*Math.min(w/535,h/470):close?.93*Math.min(w/340,h/320):.94*Math.min(w/890,h/745);
  const angle=Math.PI/180,U=Math.cos(turn*angle),V=Math.sin(turn*angle),C=Math.cos(lean*angle),D=Math.sin(lean*angle);
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  const depth=new Float32Array(w*h).fill(-1e6),img=new Uint8ClampedArray(w*h*4);
  for(const item of g.poses){
  const k=item.key,t=item.pose,v=g.parts[k].mesh,a=new Float64Array(v.length),tilt=item.instance.includes('P_Pitch-'),rot=tilt||item.instance.includes('P_Yaw-');
- if(close&&item.instance.includes("V_Chassis-"))continue;
- const col={V_Mast:[229,60,30],V_Riser:[124,146,159],V_Pad:[105,121,137],Wheel:[29,43,62],Rail:[50,89,126],Crossbar:[50,89,126],Deck:[94,117,139],Sideplate:[29,101,154],Roller:[230,163,59],BatteryEnvelope:[42,62,83],DriveEnvelope:[44,63,87],ControlEnvelope:[55,135,128],P_Base:[37,58,79],P_Deck:[18,95,142],P_Fork:[15,91,136],P_Bridge:[234,155,44],P_Arm:[15,142,118],P_Limit:[238,79,25],P_Post:[238,79,25],P_Tongue:[243,174,51],P_Thrust:[200,137,42]};
+ if(guide&&(!['G_Panel','G_Hood','G_Tie','G_REV1916','Shaft','Roller'].includes(k)||(close==='open'&&k==='G_Hood')))continue;
+ if(close&&!guide&&item.instance.includes("V_Chassis-"))continue;
+ const col={V_Mast:[229,60,30],V_Riser:[124,146,159],V_Pad:[105,121,137],Wheel:[29,43,62],Rail:[50,89,126],Crossbar:[50,89,126],Deck:[94,117,139],G_Panel:[24,103,167],G_Hood:[13,158,154],G_Tie:[66,87,108],G_REV1916:[203,215,226],Sideplate:[29,101,154],Roller:[230,163,59],BatteryEnvelope:[42,62,83],DriveEnvelope:[44,63,87],ControlEnvelope:[55,135,128],P_Base:[37,58,79],P_Deck:[18,95,142],P_Fork:[15,91,136],P_Bridge:[234,155,44],P_Arm:[15,142,118],P_Limit:[238,79,25],P_Post:[238,79,25],P_Tongue:[243,174,51],P_Thrust:[200,137,42]};
  const [red,green,blue]=col[k]||[158,172,191];
  for(let i=0;i<v.length;i+=3){
   const X=v[i]*t[0]+v[i+1]*t[3]+v[i+2]*t[6]+1000*t[9],Y=v[i]*t[1]+v[i+1]*t[4]+v[i+2]*t[7]+1000*t[10]+(k==="V_Mast"&&control?58-r.spec.mast_y_mm:0),Z=v[i]*t[2]+v[i+1]*t[5]+v[i+2]*t[8]+1000*t[11];
-  const lateral=tilt?Y*C-(Z-116)*D:Y,x=(rot?X*U-lateral*V:X)+(close?75:161),y=(tilt?116+Y*D+(Z-116)*C:Z)-(close?109:0),z=-(rot?X*V+lateral*U:Y)+(close?54:0);
+  const lateral=tilt?Y*C-(Z-116)*D:Y,x=(rot?X*U-lateral*V:X)+(guide?252.5:close?75:161),y=(tilt?116+Y*D+(Z-116)*C:Z)-(guide?26.825-r.spec.standoff_mm-6.35+36:close?109:0),z=-(rot?X*V+lateral*U:Y)+(guide?-6.35:close?54:0);
   a[i]=w*(.5+moveX)+scale*(ca*x+sa*z);a[i+1]=h*(.5+moveY)-scale*(ce*y+se*(sa*x-ca*z));a[i+2]=scale*(se*y+ce*(-sa*x+ca*z)
   );
  }
@@ -113,15 +114,22 @@ function draw(fast=false){
  const lo=((l1+l2)*50).toFixed(1),hi=((h1+h2)*50).toFixed(1);
  $('track').style.background=control?'linear-gradient(90deg,#c2e5dc '+lo+'%,#d44b32 '+lo+'% '+hi+'%,#c2e5dc '+hi+'%)':'#c2e5dc';
  $('summary').textContent=control?'两端均通过。中部碰撞约在 '+lo+'% 至 '+hi+'% 之间。':'调整后实测 21 个不同姿态。俯仰组件与立柱全行程的径向间隙下界为 '+audit.pitch_to_mast_radial_bound_mm.toFixed(2)+' mm。';
- $('zoom').textContent=closeup?'显示整车':'局部放大';
+ const guide=typeof closeup==='string';
+ $('guide').hidden=!r.spec.guard;$('cover').hidden=!guide;
+ $('cover').textContent=closeup==='open'?'显示罩板':'隐藏罩板';
+ $('guide').textContent=guide?'返回整车':'双滚筒';
+ if(guide)$('summary').textContent='静态局部视图。上方碰撞数据对应整车转台。罩内半径 '+r.spec.guard.inner_radius_mm+' mm，槽深 2 mm。轴承为简化安装包络。';
+ $('zoom').textContent=closeup===true?'显示整车':'局部放大';
  const z=Math.min(fast?.75:1.8,(fast?520:1500)/Math.max(cv.clientWidth,cv.clientHeight)),w=cv.width=Math.max(1,Math.round(cv.clientWidth*z)),h=cv.height=Math.max(1,Math.round(cv.clientHeight*z));
  ctx.putImageData(new ImageData(render(w,h,az,el,u,v,control,closeup,fast),w,h),0,0);
  if(fast)task=setTimeout(()=>draw(),125);
  });
 }
 $('before').onclick=()=>{control=true;draw()};$('after').onclick=()=>{control=false;draw()};
-$('zoom').onclick=()=>{closeup=!closeup;az=closeup?.16:.62;el=closeup?1.05:.61;draw()};
-$('reset').onclick=()=>{az=.62;el=.61;draw()};$('time').oninput=()=>draw(true);
+$('zoom').onclick=()=>{closeup=closeup!==true;az=closeup?.16:.62;el=closeup?1.05:.61;draw()};
+$('guide').onclick=()=>{closeup=typeof closeup==='string'?false:'guard';az=.62;el=closeup?.36:.61;draw()};
+$('cover').onclick=()=>{closeup=closeup==='open'?'guard':'open';draw()};
+$('reset').onclick=()=>{closeup=false;az=.62;el=.61;draw()};$('time').oninput=()=>draw(true);
 for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{$('time').value=b.dataset.t;draw()};
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag)return;az+=(e.clientX-drag[0])*.01;el=Math.max(-1.56,Math.min(1.56,el+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw(true)};
