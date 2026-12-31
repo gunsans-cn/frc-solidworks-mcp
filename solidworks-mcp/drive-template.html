@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双滚筒 · 传动与拆装</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f6;color:#123449;font:16px/1.65 "Microsoft YaHei",sans-serif}main{max-width:1250px;margin:auto;padding:3vw}header,nav,.stat{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{margin-bottom:15px}small{font:bold 13px monospace;letter-spacing:.13em;color:#007567}h1{font-size:clamp(24px,3.2vw,40px);margin:0}section{display:grid;grid-template-columns:1fr 310px;background:white;border-radius:14px;overflow:hidden;box-shadow:0 14px 42px #174e6b0d}aside{padding:24px}article{position:relative;display:grid;align-items:center;background:radial-gradient(white,#e2eaf1)}canvas{width:100%;aspect-ratio:1.31;touch-action:none;cursor:grab;display:block}button{border:none;border-radius:7px;background:#e1ecef;color:#123449;padding:9px 13px;cursor:pointer;font-weight:bold}button[aria-pressed=true],button:hover{background:#12655e;color:white}input{width:100%;accent-color:#00786b}strong{font-size:23px;font-variant-numeric:tabular-nums}hr{border:none;border-top:1px solid #dae5eb;margin:21px 0}p,footer{font-size:14px;color:#526878}footer{padding:18px 0}#status{color:#006d5a;background:#e8f6f1;padding:10px;border-radius:6px}#hint{position:absolute;left:15px;bottom:10px;font-size:13px;color:#4a6074;pointer-events:none}b{color:#bf550c}nav{justify-content:flex-start}@media(max-width:830px){section{grid-template-columns:1fr}aside{padding:18px}}
+</style><main><header><div><small>FRC　 /　ROLLER DRIVE　 01</small><h1>双滚筒传动与拆装</h1></div><nav><button id="near">轴端</button><button id="unit">滚筒组</button><button id="full">整车</button><button id="reset">复位</button></nav></header>
+<section><article><canvas></canvas><div id="hint">拖动旋转 · 橙色为带轮及挡边，深色为同步带</div></article>
+<aside><small>轴向抽出　 +Y</small><div class="stat"><label for="slide">位移</label><strong id="dist"></strong></div>
+<input type="range" id="slide" min="0" max="1000" value="0"><nav><button id="back">安装位</button><button id="out">脱离轴端</button></nav>
+<p id="status"></p><div id="track" hidden><hr><small>转台与俯仰　 /　联动示意</small><p id="angles"></p><input id="path" aria-label="转台和俯仰示意" type="range" min="-1" max="100" value="-1"><nav><button id="origin">原位</button><button id="middle">路径中点</button></nav><p>9 个传动变更件与 13 个转台及俯仰运动件的竖向间距下界为 <span id="gap"></span> mm。仅覆盖这 117 对刚体。</p></div><hr><div class="stat">轴距 <strong>115 mm</strong></div><div class="stat">单端加长 <strong>10 mm</strong></div><div class="stat">轴向余量 <strong id="margin"></strong></div>
+<p>按 0.5 mm 间隔和 3 mm 锁紧空间估算。移除锁紧件后，两个带轮与带一起平移。</p><button id="cover">隐藏罩板</button></aside></section>
+<footer>静态装配复核 · 60 个实体，495 对涉及变更。拆卸包络与 51 个周边实体的最小间隙为 0.5 mm。<b>向内偏移 1 mm 的对照检出两处轴承干涉。</b> 带轮与带为简化外形，未验证张紧、齿形、锁紧与工具空间。</footer></main>
+<script>
+const g=__DATA__,r={spec:{standoff_mm:105}};
+let zoom=1;
+__RENDER__
+function update(d){
+ for(const p of g.poses)if(['D_Pulley','D_Flange','D_Belt'].includes(p.key))p.pose[10]=d/1000;
+}
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),ctx=cv.getContext('2d');
+let mode='near',hidden=false,az,el,drag,id,timer;
+function draw(fast=false){
+ cancelAnimationFrame(id);clearTimeout(timer);
+ id=requestAnimationFrame(()=>{
+ $('track').hidden=mode!=='full';
+ const t=mode==='full'?Number($('path').value)/100:-1,yaw=t<0?0:30+30*t,tilt=t<0?0:15*t;
+ $('angles').textContent=t<0?'静止参考位 · 滑动进入联动路径':'回转 '+yaw.toFixed(1)+'°　俯仰 '+tilt.toFixed(1)+'°';
+ $('gap').textContent=g.gap.toFixed(2);
+ $('slide').disabled=$('back').disabled=$('out').disabled=t>=0;
+ const d=g.travel*Number($('slide').value)/1000;
+ update(d);
+ $('margin').textContent=g.margin.toFixed(4)+' mm';
+ $('dist').textContent=d.toFixed(4)+' mm';
+ const clear=d-g.travel+2;
+ $('status').textContent=clear>=0?'带轮内侧已到达或越过轴端，净距 '+clear.toFixed(2)+' mm':'再平移 '+(-clear).toFixed(2)+' mm 到达轴端';
+ for(const k of ['near','unit','full'])$(k).setAttribute('aria-pressed',mode===k);
+ $('cover').disabled=mode==='full';$('cover').textContent=hidden?'显示罩板':'隐藏罩板';
+ zoom=mode==='near'?2.55:1;
+ const w=cv.width=fast?520:Math.min(1680,Math.max(820,Math.round(cv.clientWidth*2))),h=cv.height=Math.round(w/1.31);
+ ctx.putImageData(new ImageData(render(w,h,az,el,yaw,tilt,false,mode==='full'?false:hidden?'open':'guard',fast),w,h),0,0);
+ if(fast)timer=setTimeout(()=>draw(),140);
+ });
+}
+function select(k){$('path').value=-1;mode=k;hidden=false;az=k==='near'?2.75:k==='unit'?2.22:2.46;el=k==='near'?.24:k==='unit'?.47:.71;draw()}
+for(const k of ['near','unit','full'])$(k).onclick=()=>select(k);
+$('reset').onclick=()=>{$('slide').value=0;select('near')};
+$('back').onclick=()=>{$('slide').value=0;draw()};
+$('out').onclick=()=>{$('slide').value=1000;draw()};
+$('cover').onclick=()=>{hidden=!hidden;draw()};
+$('path').oninput=()=>{$('slide').value=0;draw(true)};
+$('origin').onclick=()=>{$('path').value=-1;draw()};
+$('middle').onclick=()=>{$('slide').value=0;$('path').value=50;draw()};
+$('slide').oninput=()=>draw(true);
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,az,el]};
+cv.onpointermove=e=>{if(drag){az=drag[2]+(e.clientX-drag[0])*.009;el=Math.max(-1.55,Math.min(1.55,drag[3]+(e.clientY-drag[1])*.009));draw(true)}};
+cv.onpointercancel=cv.onlostpointercapture=cv.onpointerup=()=>{drag=null;draw()};
+window.onresize=()=>draw();select('near');
+</script></html>

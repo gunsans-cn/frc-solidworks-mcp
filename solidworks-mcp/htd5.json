@@ -1,0 +1,426 @@
+{
+  "profile": "HTD",
+  "pitch_mm": 5,
+  "belt_vendor": "SWYFT",
+  "source": "https://shop.swyftrobotics.com/products/htd-timing-belts",
+  "drawing": "https://cdn.shopify.com/s/files/1/0875/8486/6598/files/SR-BELT-HTD5M-SERIES_RevB.pdf?v=1794102487",
+  "drawing_sha256": "cfeac45edc40c0156c106ec4521c34923b091d6a20397a601505b7362d0ea2d3",
+  "variant_page_sha256": "863b561e37e98ac93683e5d87cd4f7344ceb75759103bc57fc46b536ad15f221",
+  "belts": [
+    {
+      "teeth": 30,
+      "width_mm": 9,
+      "sku": "150-5M-9"
+    },
+    {
+      "teeth": 30,
+      "width_mm": 15,
+      "sku": "150-5M-15"
+    },
+    {
+      "teeth": 35,
+      "width_mm": 9,
+      "sku": "175-5M-9"
+    },
+    {
+      "teeth": 35,
+      "width_mm": 15,
+      "sku": "175-5M-15"
+    },
+    {
+      "teeth": 40,
+      "width_mm": 9,
+      "sku": "200-5M-9"
+    },
+    {
+      "teeth": 40,
+      "width_mm": 15,
+      "sku": "200-5M-15"
+    },
+    {
+      "teeth": 45,
+      "width_mm": 9,
+      "sku": "225-5M-9"
+    },
+    {
+      "teeth": 45,
+      "width_mm": 15,
+      "sku": "225-5M-15"
+    },
+    {
+      "teeth": 50,
+      "width_mm": 9,
+      "sku": "250-5M-9"
+    },
+    {
+      "teeth": 50,
+      "width_mm": 15,
+      "sku": "250-5M-15"
+    },
+    {
+      "teeth": 55,
+      "width_mm": 9,
+      "sku": "275-5M-9"
+    },
+    {
+      "teeth": 55,
+      "width_mm": 15,
+      "sku": "275-5M-15"
+    },
+    {
+      "teeth": 60,
+      "width_mm": 9,
+      "sku": "300-5M-9"
+    },
+    {
+      "teeth": 60,
+      "width_mm": 15,
+      "sku": "300-5M-15"
+    },
+    {
+      "teeth": 65,
+      "width_mm": 9,
+      "sku": "325-5M-9"
+    },
+    {
+      "teeth": 65,
+      "width_mm": 15,
+      "sku": "325-5M-15"
+    },
+    {
+      "teeth": 70,
+      "width_mm": 9,
+      "sku": "350-5M-9"
+    },
+    {
+      "teeth": 70,
+      "width_mm": 15,
+      "sku": "350-5M-15"
+    },
+    {
+      "teeth": 75,
+      "width_mm": 9,
+      "sku": "375-5M-9"
+    },
+    {
+      "teeth": 75,
+      "width_mm": 15,
+      "sku": "375-5M-15"
+    },
+    {
+      "teeth": 80,
+      "width_mm": 9,
+      "sku": "400-5M-9"
+    },
+    {
+      "teeth": 80,
+      "width_mm": 15,
+      "sku": "400-5M-15"
+    },
+    {
+      "teeth": 85,
+      "width_mm": 9,
+      "sku": "425-5M-9"
+    },
+    {
+      "teeth": 85,
+      "width_mm": 15,
+      "sku": "425-5M-15"
+    },
+    {
+      "teeth": 90,
+      "width_mm": 9,
+      "sku": "450-5M-9"
+    },
+    {
+      "teeth": 90,
+      "width_mm": 15,
+      "sku": "450-5M-15"
+    },
+    {
+      "teeth": 95,
+      "width_mm": 9,
+      "sku": "475-5M-9"
+    },
+    {
+      "teeth": 95,
+      "width_mm": 15,
+      "sku": "475-5M-15"
+    },
+    {
+      "teeth": 100,
+      "width_mm": 9,
+      "sku": "500-5M-9"
+    },
+    {
+      "teeth": 100,
+      "width_mm": 15,
+      "sku": "500-5M-15"
+    },
+    {
+      "teeth": 110,
+      "width_mm": 9,
+      "sku": "550-5M-9"
+    },
+    {
+      "teeth": 110,
+      "width_mm": 15,
+      "sku": "550-5M-15"
+    },
+    {
+      "teeth": 120,
+      "width_mm": 9,
+      "sku": "600-5M-9"
+    },
+    {
+      "teeth": 120,
+      "width_mm": 15,
+      "sku": "600-5M-15"
+    },
+    {
+      "teeth": 130,
+      "width_mm": 9,
+      "sku": "650-5M-9"
+    },
+    {
+      "teeth": 130,
+      "width_mm": 15,
+      "sku": "650-5M-15"
+    },
+    {
+      "teeth": 140,
+      "width_mm": 9,
+      "sku": "700-5M-9"
+    },
+    {
+      "teeth": 140,
+      "width_mm": 15,
+      "sku": "700-5M-15"
+    },
+    {
+      "teeth": 150,
+      "width_mm": 9,
+      "sku": "750-5M-9"
+    },
+    {
+      "teeth": 150,
+      "width_mm": 15,
+      "sku": "750-5M-15"
+    },
+    {
+      "teeth": 160,
+      "width_mm": 9,
+      "sku": "800-5M-9"
+    },
+    {
+      "teeth": 160,
+      "width_mm": 15,
+      "sku": "800-5M-15"
+    },
+    {
+      "teeth": 170,
+      "width_mm": 9,
+      "sku": "850-5M-9"
+    },
+    {
+      "teeth": 170,
+      "width_mm": 15,
+      "sku": "850-5M-15"
+    },
+    {
+      "teeth": 180,
+      "width_mm": 9,
+      "sku": "900-5M-9"
+    },
+    {
+      "teeth": 180,
+      "width_mm": 15,
+      "sku": "900-5M-15"
+    },
+    {
+      "teeth": 190,
+      "width_mm": 9,
+      "sku": "950-5M-9"
+    },
+    {
+      "teeth": 190,
+      "width_mm": 15,
+      "sku": "950-5M-15"
+    },
+    {
+      "teeth": 200,
+      "width_mm": 9,
+      "sku": "1000-5M-9"
+    },
+    {
+      "teeth": 200,
+      "width_mm": 15,
+      "sku": "1000-5M-15"
+    },
+    {
+      "teeth": 220,
+      "width_mm": 9,
+      "sku": "1100-5M-9"
+    },
+    {
+      "teeth": 220,
+      "width_mm": 15,
+      "sku": "1100-5M-15"
+    },
+    {
+      "teeth": 250,
+      "width_mm": 9,
+      "sku": "1250-5M-9"
+    },
+    {
+      "teeth": 250,
+      "width_mm": 15,
+      "sku": "1250-5M-15"
+    }
+  ],
+  "pulleys": [
+    {
+      "teeth": 14,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-14T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 14,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-14T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 16,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-16T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 16,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-16T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 20,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-20T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 20,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-20T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 24,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-24T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 24,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-24T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 30,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-30T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 30,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-30T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 36,
+      "width_mm": 9,
+      "sku": "SR-PULLEY-HTD5mm-9mm-36T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "teeth": 36,
+      "width_mm": 15,
+      "sku": "SR-PULLEY-HTD5mm-15mm-36T-HEX-01",
+      "vendor": "SWYFT",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": null,
+      "overall_mm": null,
+      "source": "https://www.swyftrobotics.com/motion/htd-5mm-pulleys",
+      "evidence": "manufacturer variant, 1/2 hex; verify full axial and radial envelope"
+    },
+    {
+      "vendor": "AndyMark",
+      "teeth": 24,
+      "width_mm": 9,
+      "sku": "am-4625",
+      "shaft_af_mm": 12.7,
+      "flange_od_mm": 41.402,
+      "overall_mm": 12.7,
+      "source": "https://andymark.com/products/24-tooth-0-5-in-hex-bore-5-mm-htd-9-mm-wide-aluminum-pulley?variant=44493476659372",
+      "evidence": "manufacturer specification: flange 1.63 in, width 0.5 in, 1/2 hex; check availability and bore drawing"
+    }
+  ]
+}

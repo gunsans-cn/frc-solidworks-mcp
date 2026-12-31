@@ -19,9 +19,9 @@ def call(name,err=False,**kw):
     assert r['isError']==err,val
     return val
 try:
-    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.12.0'
+    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.13.0'
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    assert len(request('tools/list',{})['tools'])==22
+    assert len(request('tools/list',{})['tools'])==24
     plan=call('corner_plan')
     for bad in (dict(leg_mm=158),dict(thickness_mm=7,pocket_depth_mm=6),dict(clearance_radius_mm=60.1),
                 dict(radial_wall_mm=True),dict(pocket_depth_mm=1),dict(pitch_mm=100)):

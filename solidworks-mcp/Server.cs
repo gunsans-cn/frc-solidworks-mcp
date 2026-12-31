@@ -8,7 +8,7 @@ using System.Globalization;
 using J = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Server {
-    const string Version="1.12.0";
+    const string Version="1.13.0";
     static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
     static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
     static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }
@@ -20,6 +20,17 @@ internal static class Server {
         });
     }
     static void Define() {
+        Tool("sw_frc_transmission_plan","Plan a NEW 20-component FRC roller station with 1:1 shaft synchronization, 24T pulley and 70T belt envelopes. Shaft extension applies to one end only. No existing assembly edits.",true,
+          new J{{"extension_mm",new{type="number",minimum=10,maximum=20}},{"inner_radius_mm",new{type="number",minimum=108,maximum=114}}});
+        Tool("sw_frc_belt_select","Screen real FRC HTD 5 mm belts and 1/2 hex pulleys. Open drive. Travel is symmetric ±mm, ends measured beyond bearing faces. Flange space is maximum diameter. Separate shaft screens only, not a purchase authorization.",true,
+          new J{{"driver_teeth",new{type="integer",minimum=1,maximum=500}},{"driven_teeth",new{type="integer",minimum=1,maximum=500}},
+            {"shaft_profile",new{type="string",@enum=new[]{"hex","rounded_hex","round"}}},
+            {"shaft_nominal_mm",new{type="number",minimum=1,maximum=100}},{"belt_width_mm",new{type="number",minimum=1,maximum=100}},
+            {"center_mm",new{type="number",minimum=.1,maximum=2000}},{"center_travel_mm",new{type="number",minimum=0,maximum=2000}},
+            {"driver_end_mm",new{type="number",minimum=0,maximum=1000}},{"driven_end_mm",new{type="number",minimum=0,maximum=1000}},
+            {"spacer_mm",new{type="number",minimum=0,maximum=500}},{"retainer_mm",new{type="number",minimum=0,maximum=500}},
+            {"flange_space_mm",new{type="number",minimum=1,maximum=1000}}},
+            "driver_teeth","driven_teeth","shaft_profile","shaft_nominal_mm","belt_width_mm","center_mm");
         Tool("sw_frc_drawing_plan","Plan a NEW guarded FRC vehicle with native A3 SLDDRW and PDF for the side panel, pivot pad and hood. Checks attached dimensions on reopen, edit and restore. No external paths or production release. Allow several minutes.",true,
           new J{{"inner_radius_mm",new{type="number",minimum=108,maximum=114}},{"standoff_mm",new{type="number",minimum=102,maximum=155}},{"mast_y_mm",new{type="number",minimum=105,maximum=155}}});
         Tool("sw_frc_guard_plan","Plan a 53-part FRC demonstrator. Lightweight side panels, cylindrical guide and blind grooves, four simplified REV bearing envelopes, roller drive and sensor sweep. New sample only. Requires several minutes.",true,
@@ -75,7 +86,7 @@ internal static class Server {
             {"gap_max_mm",new{type="number",minimum=0,maximum=230}}},"belt_pitch_mm","pulley_teeth","belt_teeth","roller_od_mm","gap_min_mm","gap_max_mm");
         Tool("sw_frc_plan","Plan a new FRC sideplate or twin roller module or robot concept (span 300..600, pitch 40..250, roller OD 20..56). Units mm. span_mm is the roller body length. For plate only, span and roller OD are ignored. Inspect clearances before building.",true,
           new J{{"model",new{type="string",@enum=new[]{"plate","twin_roller","robot"}}},{"pitch_mm",new{type="number",minimum=40,maximum=500}},{"span_mm",new{type="number",minimum=50,maximum=900}},{"roller_od_mm",new{type="number",minimum=20,maximum=200}}},"model","pitch_mm","span_mm","roller_od_mm");
-        Tool("sw_frc_build","Create user-requested NEW FRC native files only. Starts a separate hidden SOLIDWORKS 2026 process. Builds, saves to a new directory, reopens and measures the generated model. Does not change existing projects. Allow several minutes.",false,new J{{"token",S("Single-use token from sw_frc_plan, sw_frc_detail_plan, sw_frc_corner_plan, sw_frc_envelope_plan, sw_frc_fuel_plan, sw_frc_pivot_plan, sw_frc_drawing_plan, sw_frc_guard_plan or sw_frc_vehicle_plan")}},"token");
+        Tool("sw_frc_build","Create user-requested NEW FRC native files only. Starts a separate hidden SOLIDWORKS 2026 process. Builds, saves to a new directory, reopens and measures the generated model. Does not change existing projects. Allow several minutes.",false,new J{{"token",S("Single-use token from sw_frc_plan, sw_frc_detail_plan, sw_frc_corner_plan, sw_frc_envelope_plan, sw_frc_fuel_plan, sw_frc_pivot_plan, sw_frc_transmission_plan, sw_frc_drawing_plan, sw_frc_guard_plan or sw_frc_vehicle_plan")}},"token");
         Tool("sw_status","Attach to a running local SOLIDWORKS instance only. Inspect active document, configuration, revision, selection and edit state. Does not launch SOLIDWORKS.",true,new J());
         Tool("sw_view","Return a PNG of the current active SOLIDWORKS model viewport, not the desktop. No camera changes. Use only for the user's requested model review.",true,new J());
         Tool("sw_watch","Wait up to 15 seconds for a document, configuration or model revision change. Pass the previous revision string. Does not monitor the screen or run continuously.",true,
@@ -108,7 +119,9 @@ internal static class Server {
         int limit=Integer(a,"limit",40,1,100),offset=Integer(a,"offset",0,0,100000);
         string filter=a.ContainsKey("filter")?(string)a["filter"]:"";
         var content=new List<object>();
-        if(name=="sw_frc_drawing_plan")content.Add(Text(Design.VehiclePlan(a,true,true)));
+        if(name=="sw_frc_transmission_plan")content.Add(Text(Design.TransmissionPlan(a)));
+        else if(name=="sw_frc_belt_select")content.Add(Text(BeltSelection.Select(a,Integer(a,"driver_teeth",0,1,500),Integer(a,"driven_teeth",0,1,500))));
+        else if(name=="sw_frc_drawing_plan")content.Add(Text(Design.VehiclePlan(a,true,true)));
         else if(name=="sw_frc_guard_plan")content.Add(Text(Design.VehiclePlan(a,true)));
         else if(name=="sw_frc_vehicle_plan")content.Add(Text(Design.VehiclePlan(a)));
         else if(name=="sw_frc_pivot_plan")content.Add(Text(Design.PivotPlan(a)));

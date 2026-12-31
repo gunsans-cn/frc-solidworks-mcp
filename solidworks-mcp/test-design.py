@@ -11,7 +11,7 @@ def call(name,err=False,**kw):
     assert bool(r.get('isError'))==err,content
     return content
 print(request('initialize',dict(protocolVersion='2025-06-18')))
-assert len(request('tools/list',{})['tools'])==22
+assert len(request('tools/list',{})['tools'])==24
 for bad in [dict(profile='unknown'),dict(profile="hex_hub",pitch_mm=115),dict(profile="rib_plate",bore_mm=-1),dict(profile="rib_plate",thickness_mm=6,seat_depth_mm=5),dict(profile="rib_plate",pocket_depth_mm=5.5),dict(profile="hex_hub",hex_af_mm=True)]:
     call('detail_plan',True,**bad)
 plate=call('detail_plan',profile="rib_plate")

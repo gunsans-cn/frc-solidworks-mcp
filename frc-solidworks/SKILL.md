@@ -17,6 +17,7 @@ description: "仅用于 FIRST Robotics Competition (FRC) 机器人机械设计�
 
 ## 按实际请求工作
 
+- **双滚筒传动、带轮和轴端装拆**。按[同步带传动与整车复核](references/transmission.md)用 `sw_frc_belt_select` 分别筛两根轴，检查节长、轴端、挡边和缺失数据。用 `sw_frc_transmission_plan` 新建同向等速样件。分开说明五个原生姿态、静态整车、连续间距下界和实际未验证项。
 - **曲面罩、减重窗与真实轴承接口**。按[双滚筒与槽面复测](references/guard.md)筛选轴承并调用 `sw_frc_guard_plan`。用户需要原生工程图时改用 `sw_frc_drawing_plan`，检查 drawings.json、重开引用和驱动尺寸往返测试。分开报告原生配合、厂商 STEP 静态替换、盲槽深度、减重基线与实物待验项目。出图时核对版本和加工层。
 - **整车联动与中途碰撞**。先读[整车运动与工程图复查](references/vehicle.md)。用 `sw_frc_vehicle_plan` 检查四轮底盘、双轴支架和立柱的布局，用户要求时再用 `sw_frc_build` 新建。报告控制组、改位后的实测姿态、连续几何下界及尚未覆盖的零件对。安装板图和清单与本次验收的模型版本绑定。
 

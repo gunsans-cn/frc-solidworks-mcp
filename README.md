@@ -1,4 +1,4 @@
-# FRC SOLIDWORKS MCP · v1.12.0
+# FRC SOLIDWORKS MCP · v1.13.0
 
 面向 FRC 机械设计的本机 SOLIDWORKS 工具和中文知识库。
 

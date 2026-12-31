@@ -20,8 +20,8 @@ def call(bad=False,name='drawing_plan' if args.drawings else 'guard_plan' if arg
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.12.0'
-    assert len(req('tools/list')['tools'])==22
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.13.0'
+    assert len(req('tools/list')['tools'])==24
     for h in [102,105,155]:
         for y in [105,110,155]:
             p=call(standoff_mm=h,mast_y_mm=y)
