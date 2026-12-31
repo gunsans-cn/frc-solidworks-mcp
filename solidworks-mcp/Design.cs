@@ -18,6 +18,8 @@ internal static class Design {
         internal Envelope envelope;
         internal FuelSpec fuel;
         internal PivotSpec pivot;
+        internal PerimeterSpec perimeter;
+        internal CompoundSpec compound;
         internal LiftSpec lift;
         internal VehicleSpec vehicle;
         internal TransmissionSpec transmission;
@@ -31,6 +33,16 @@ internal static class Design {
     internal static object VehiclePlan(J a,bool guarded=false,bool drawings=false,bool powered=false){
         pending=null;var s=new VehicleSpec(a,guarded,drawings,powered);
         pending=new Spec{kind=powered?"integrated_vehicle":drawings?"vehicle_drawings":guarded?"guard_vehicle":"vehicle_sweep",vehicle=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
+        return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
+    }
+    internal static object PerimeterPlan(J a){
+        pending=null;var s=new PerimeterSpec(a);
+        pending=new Spec{kind="swerve_frame",perimeter=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
+        return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
+    }
+    internal static object CompoundPlan(J a){
+        pending=null;var s=new CompoundSpec(a);
+        pending=new Spec{kind="compound_drive",compound=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
         return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
     }
     internal static object LiftPlan(J a){
@@ -128,6 +140,8 @@ internal static class Design {
         try{
             if(s.transmission!=null)return Builder.TransmissionBuild(target,s.transmission);
             if(s.vehicle!=null)return Builder.VehicleBuild(target,s.vehicle);
+            if(s.perimeter!=null)return Builder.BuildPerimeter(target,s.perimeter);
+            if(s.compound!=null)return Builder.BuildCompound(target,s.compound);
             if(s.lift!=null)return Builder.BuildLift(target,s.lift);
             if(s.pivot!=null)return Builder.BuildPivot(target,s.pivot);
             if(s.fuel!=null)return Builder.FuelBuild(target,s.fuel);

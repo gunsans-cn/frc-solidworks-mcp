@@ -62,8 +62,8 @@ def call(bad=False,name='lift_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.18.0'
-    assert len(req('tools/list')['tools'])==30
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.19.0'
+    assert len(req('tools/list')['tools'])==32
     for span in [260,360,520]:
         for travel in [160,300,360]:
             plan=call(rail_spacing_mm=span,stage_travel_mm=travel)

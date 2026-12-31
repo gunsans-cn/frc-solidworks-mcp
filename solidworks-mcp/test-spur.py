@@ -22,8 +22,8 @@ def gear(s,u,v=0,x=0):
     return dict(sku=s,u_mm=u,v_mm=v,axial_mm=x)
 
 try:
-    assert request('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.18.0'
-    assert len(request('tools/list')['tools'])==30
+    assert request('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.19.0'
+    assert len(request('tools/list')['tools'])==32
     c=json.loads(Path(__file__).with_name('spur20.json').read_text())
     assert len(set(g['sku'] for g in c['items']))==len(c['items'])==40
     for g in c['items']:

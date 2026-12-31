@@ -52,7 +52,7 @@ internal static class Spur {
                 nominal_face_mm=Face(g),drawing_reference_width_mm=25.4*body_in,status="historical_candidate"};
         }
     }
-    static Catalog Load(){
+    internal static Catalog Load(){
         using(var r=new StreamReader(typeof(Spur).Assembly.GetManifestResourceStream("spur20.json")))
             return new JavaScriptSerializer().Deserialize<Catalog>(r.ReadToEnd());
     }
