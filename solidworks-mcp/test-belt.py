@@ -21,8 +21,8 @@ def run(bad=False,**kw):
             assert len({i['part']['sku'] for status in d[k].values() for i in status})==13
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.14.0'
-    assert len(req('tools/list')['tools'])==25
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.15.0'
+    assert len(req('tools/list')['tools'])==26
     x=run()
     b,=x['belts']
     assert b['sku']=='350-5M-9' and abs(b['center_mm']-115)<1e-8 and b['small_contact_teeth']==12

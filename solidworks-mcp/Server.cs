@@ -8,7 +8,7 @@ using System.Globalization;
 using J = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Server {
-    const string Version="1.14.0";
+    const string Version="1.15.0";
     static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
     static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
     static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }
@@ -20,6 +20,10 @@ internal static class Server {
         });
     }
     static void Define() {
+        Tool("sw_frc_ball_path_check","Screen FRC ball pairs at and between synchronized frames. Each row contains x0,y0,z0,x1,y1,z1,... in mm with fixed ball order. One row for a static pose. Linear motion only. Optional minimum surface clearance defaults to zero.",true,
+            new J{{"diameters_mm",new{type="array",minItems=2,maxItems=24,items=new{type="number",minimum=1,maximum=1000}}},
+            {"frames_mm",new{type="array",minItems=1,maxItems=256,items=new{type="array",minItems=6,maxItems=72,items=new{type="number",minimum=-100000,maximum=100000}}}},
+            {"clearance_mm",new{type="number",minimum=0,maximum=1000}}},"diameters_mm","frames_mm");
         Tool("sw_frc_transmission_plan","Plan a NEW 20-component FRC roller station with 1:1 shaft synchronization, 24T pulley and 70T belt envelopes. Shaft extension applies to one end only. No existing assembly edits.",true,
           new J{{"extension_mm",new{type="number",minimum=10,maximum=20}},{"inner_radius_mm",new{type="number",minimum=108,maximum=114}}});
         Tool("sw_frc_belt_select","Screen real FRC HTD 5 mm belts and 1/2 hex pulleys. Open drive. Travel is symmetric ±mm, ends measured beyond bearing faces. Flange space is maximum diameter. Separate shaft screens only, not a purchase authorization.",true,
@@ -121,7 +125,8 @@ internal static class Server {
         int limit=Integer(a,"limit",40,1,100),offset=Integer(a,"offset",0,0,100000);
         string filter=a.ContainsKey("filter")?(string)a["filter"]:"";
         var content=new List<object>();
-        if(name=="sw_frc_transmission_plan")content.Add(Text(Design.TransmissionPlan(a)));
+        if(name=="sw_frc_ball_path_check")content.Add(Text(BallPath.Check(a)));
+        else if(name=="sw_frc_transmission_plan")content.Add(Text(Design.TransmissionPlan(a)));
         else if(name=="sw_frc_belt_select")content.Add(Text(BeltSelection.Select(a,Integer(a,"driver_teeth",0,1,500),Integer(a,"driven_teeth",0,1,500))));
         else if(name=="sw_frc_integrated_plan")content.Add(Text(Design.VehiclePlan(a,true,true,true)));
         else if(name=="sw_frc_drawing_plan")content.Add(Text(Design.VehiclePlan(a,true,true)));

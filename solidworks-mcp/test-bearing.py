@@ -19,8 +19,8 @@ def run(bad=False,**kw):
 def ids(d):
     return [m['part']['sku'] for m in d['matches']]
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.14.0'
-    assert len(req('tools/list')['tools'])==25
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.15.0'
+    assert len(req('tools/list')['tools'])==26
     t=run()
     assert ids(t)==['REV-21-1915-PK4'] and t['matches'][0]['packs']==3 and t['matches'][0]['surplus']==3
     assert ids(run(shaft_profile='rounded_hex',axial_space_mm=7.94))==['REV-21-1916-PK4']
