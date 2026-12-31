@@ -1,3 +1,5 @@
+local-review/
+review-pack/
 *.exe
 *.dll
 *.pdb
