@@ -46,9 +46,9 @@ def check(s):
                 assert dist+1e-6>=h['radius_mm']
     assert 0<=s['saved_percent']<100
 try:
-    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.11.0'
+    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.12.0'
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    assert len(request('tools/list',{})['tools'])==21
+    assert len(request('tools/list',{})['tools'])==22
     for name,kw in cases.items():
         plan=call('envelope_plan',**kw)
         s=plan['parameters'];check(s)

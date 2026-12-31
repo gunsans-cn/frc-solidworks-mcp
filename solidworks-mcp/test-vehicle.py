@@ -6,20 +6,22 @@ ap.add_argument('exe',type=Path)
 ap.add_argument('--root',type=Path,default=Path('outputs/FRC-Vehicle'))
 ap.add_argument('--build',action='store_true')
 ap.add_argument('--guard',action='store_true')
+ap.add_argument('--drawings',action='store_true')
 args=ap.parse_args()
+args.guard=args.guard or args.drawings
 proc=subprocess.Popen([str(args.exe.resolve())],stdin=-1,stdout=-1,encoding='utf8',env=dict(os.environ,FRC_SW_OUTPUT_DIR=str(args.root.resolve())))
 def req(method,**params):
     proc.stdin.write(json.dumps(dict(jsonrpc='2.0',id=1,method=method,params=params))+'\n')
     proc.stdin.flush()
     return json.loads(proc.stdout.readline())['result']
-def call(bad=False,name='guard_plan' if args.guard else 'vehicle_plan',**kw):
+def call(bad=False,name='drawing_plan' if args.drawings else 'guard_plan' if args.guard else 'vehicle_plan',**kw):
     r=req('tools/call',name='sw_frc_'+name,arguments=kw)
     d=json.loads(r['content'][0]['text'])
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.11.0'
-    assert len(req('tools/list')['tools'])==21
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.12.0'
+    assert len(req('tools/list')['tools'])==22
     for h in [102,105,155]:
         for y in [105,110,155]:
             p=call(standoff_mm=h,mast_y_mm=y)
@@ -39,8 +41,9 @@ try:
         assert choice['part']['sku']=='REV-21-1916-PK4' and choice['packs']==1 and choice['surplus']==0
         for radius in (108,112,114):
             p=call(inner_radius_mm=radius)
+            assert p['parameters']['native_sheets']==(['G_Panel','V_Pad','G_Hood'] if args.drawings else [])
             g=p['parameters']['guard']
-            assert p['model']=='guard_vehicle' and g['inner_radius_mm']==radius
+            assert p['model']==('vehicle_drawings' if args.drawings else 'guard_vehicle') and g['inner_radius_mm']==radius
             assert g['tie_clearance_lower_mm']>0 and g['roller_radial_clearance_lower_mm']>0
             assert abs(g['remaining_floor_mm']-4.35)<1e-8
         for bad in (107.99,114.01,True,'112'):
@@ -60,6 +63,9 @@ try:
             gd=json.loads((root/'guard.json').read_text())
             assert gd['spec']==data['spec']['guard'] and 19<gd['reduction_percent']<21
             assert all(len(gd[k])==3 for k in ('hood','panel'))
+        if args.drawings:
+            assert Path(result['drawings'])==root/'drawings.json'
+            subprocess.run([sys.executable,str(Path(__file__).with_name('check-drawings.py')),str(root)],check=True)
         s=data['samples']
         assert len(s)==25 and [len(r['interferences']) for r in s]==[0,1,0]+[0]*22
         assert sum(i['control'] for i in s)==3 and s[1]['interferences'][0]['volume_mm3']>0

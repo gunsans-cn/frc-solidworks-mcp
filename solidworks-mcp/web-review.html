@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRC 侧板轮廓间距</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#193749;font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1210px;margin:auto;padding:32px 24px}header,footer,nav,section{display:flex;align-items:center;justify-content:space-between;gap:10px}
+small{font:600 13px/1.5 Consolas,monospace;letter-spacing:1px;color:#037561}h1{font-size:28px;margin:6px 0 20px}
+a{color:#006554;text-decoration:none;font-weight:bold}article{display:grid;grid-template-columns:1fr 350px;gap:20px}
+figure,aside{margin:0;background:white;border:1px solid #d8e4e8;border-radius:16px;padding:19px;min-width:0}
+figure{display:flex;flex-direction:column;justify-content:space-between}svg{display:block;width:100%;max-height:540px}
+path{fill:white;stroke:#35546b;stroke-width:.55}#outline{fill:#e4edf0}#blind_groove{fill:#ffe9c8;stroke:#965217}
+path.active{stroke-width:1;stroke:#007464!important}line,circle{stroke:#ca3d18;stroke-width:1;fill:white}
+#distance{font:bold 35px/1.35 Consolas,monospace;color:#be421a}#coords{white-space:pre;font:14px/1.65 Consolas,monospace;color:#35495d;margin:8px 0 16px}
+button{flex:1;cursor:pointer;border:0;text-align:center;border-radius:7px;padding:8px 4px;font:inherit;font-size:14px;color:#153f54;background:#edf3f6}
+button[aria-pressed=true]{background:#164257;color:white}
+#list{margin-top:12px;max-height:325px;overflow-y:auto}
+#list button{display:flex;justify-content:space-between;align-items:center;border-radius:0;background:white;width:100%;border-bottom:1px solid #e7edef;padding:11px 5px}
+#list button[aria-pressed=true]{background:#e2f5ed;color:#00594b;font-weight:bold}
+#list b{font-family:Consolas,monospace}#list button:hover{background:#f2f7f9}
+footer,p{color:#536c7a;font-size:13px}footer{align-items:baseline;margin:16px 6px}nav{gap:15px;flex-wrap:wrap}section{font-size:14px}
+@media(max-width:820px){article{grid-template-columns:1fr}main{padding:18px 12px}header,footer{display:block}nav{justify-content:flex-start}h1{font-size:23px}}
+</style>
+<main>
+<header><div><small>FRC   /   G_PANEL   ·   REV @REV@</small><h1>侧板轮廓间距</h1></div>
+<nav><a href="../GuideReview/G_Panel-@REV@.pdf">侧板评审图</a><a href="webs.csv">导出坐标表</a><a href="../Vehicle.html">整车联动</a></nav></header>
+<article>
+<figure><section><strong>槽面正视</strong><span>单位 mm　·　左下角为原点</span></section>
+<svg viewBox="-6 -6 195 144" aria-label="轻量化侧板及两条轮廓间的最短连线">
+<g transform="translate(0 132) scale(1 -1)">@SHAPES@<line id="link"/><circle id="pointA" r="1.15"/><circle id="pointB" r="1.15"/></g></svg>
+<section><span style="color:#007464">绿色轮廓为所选边界</span><span style="color:#be421a">红线连接最近点</span></section></figure>
+<aside><strong id="title"></strong><div id="distance"></div><div id="coords"></div>
+<nav><button data-mode="all">全部</button><button data-mode="through">贯穿</button><button data-mode="groove">含盲槽</button></nav>
+<div id="list"></div></aside>
+</article>
+<footer><span>两块侧板各核对 36 对独立轮廓。浅橙色区域为盲槽，深 2 mm。间距按槽面投影计。</span><span>不含同一轮廓内的局部细颈和强度评估。</span></footer>
+</main>
+<script>
+const pairs=@DATA@,el=id=>document.getElementById(id);
+const labels={outline:'外缘',blind_groove:'圆弧槽',bearing_L:'左轴承孔',bearing_R:'右轴承孔',tie_L:'左撑杆孔',tie_R:'右撑杆孔',window_C:'中窗',window_L:'左窗',window_R:'右窗'};
+function title(p){return labels[p.a]+' ↔ '+labels[p.b]}
+function show(p,button){
+ document.querySelectorAll('path').forEach(x=>x.classList.toggle('active',x.id===p.a||x.id===p.b));
+ document.querySelectorAll('#list button').forEach(x=>x.setAttribute('aria-pressed',x===button));
+ el('title').textContent=title(p);el('distance').textContent=p.mm.toFixed(3)+' mm';
+ el('coords').textContent=[p.start,p.end].map((point,i)=>{
+  const c=i?'B':'A';
+  for(const [j,axis] of ['x','y'].entries()){
+   el('point'+c).setAttribute('c'+axis,point[j]);el('link').setAttribute(axis+(i+1),point[j]);
+  }
+  return c+'   '+point.map(n=>n.toFixed(3).padStart(8)).join('  ');
+ }).join('\n');
+}
+function filter(mode){
+ const list=el('list');list.replaceChildren();
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ for(const p of pairs.filter(x=>mode==='all'||x.depth===mode)){
+  const b=document.createElement('button'),n=document.createElement('b');
+  b.textContent=title(p);n.textContent=p.mm.toFixed(3);b.append(n);b.onclick=()=>show(p,b);list.append(b);
+ }
+ list.scrollTop=0;list.firstChild.click();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>filter(b.dataset.mode));filter('all');
+</script></html>

@@ -24,9 +24,9 @@ def call(name,error=False,**kw):
     assert r["isError"]==error,value
     return value
 try:
-    assert request("initialize",dict(protocolVersion="2025-06-18"))['serverInfo']['version']=="1.11.0"
+    assert request("initialize",dict(protocolVersion="2025-06-18"))['serverInfo']['version']=="1.12.0"
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    assert len(request("tools/list",{})['tools'])==21
+    assert len(request("tools/list",{})['tools'])==22
     examples=dict(rib=dict(profile="rib_plate",pitch_mm=115),hub=dict(profile="hex_hub",hex_af_mm=12.7762,bolt_circle_mm=47.625),
         pocket=dict(profile="rib_plate",pitch_mm=120,pocket_depth_mm=3.175,window_radius_mm=4,web_mm=12))
     for k,v in examples.items():

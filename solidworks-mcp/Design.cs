@@ -21,9 +21,9 @@ internal static class Design {
         internal VehicleSpec vehicle;
     }
     static Spec pending;
-    internal static object VehiclePlan(J a,bool guarded=false){
-        pending=null;var s=new VehicleSpec(a,guarded);
-        pending=new Spec{kind=guarded?"guard_vehicle":"vehicle_sweep",vehicle=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
+    internal static object VehiclePlan(J a,bool guarded=false,bool drawings=false){
+        pending=null;var s=new VehicleSpec(a,guarded,drawings);
+        pending=new Spec{kind=drawings?"vehicle_drawings":guarded?"guard_vehicle":"vehicle_sweep",vehicle=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
         return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
     }
     internal static object PivotPlan(J a){

@@ -9,7 +9,9 @@ internal sealed class VehicleSpec {
     internal const double arm=148,postX=-144,probeY=58,radius=3;
     internal readonly double height,postY;
     internal readonly GuideSpec guard;
-    internal VehicleSpec(J a,bool guarded=false){
+    internal readonly bool drawings;
+    internal VehicleSpec(J a,bool guarded=false,bool native=false){
+        drawings=native;
         if(guarded)guard=new GuideSpec(a);
         height=Precise.Read(a,"standoff",105,102,155);
         postY=Precise.Read(a,"mast_y",110,105,155);
@@ -45,7 +47,7 @@ internal sealed class VehicleSpec {
             lower_bound_mm=rows.Min(r=>r[2])};
     }
     internal object Summary(){
-        return new {profile="vehicle_sweep",guard=guard==null?null:guard.Summary(),standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
+        return new {profile="vehicle_sweep",native_sheets=drawings?new[]{"G_Panel","V_Pad","G_Hood"}:new string[0],guard=guard==null?null:guard.Summary(),standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
             battery_top_mm=166.878-Lift,tilt_floor_bound_mm=116-arm*Math.Sin(Math.PI/12)-14,
             arm_to_battery_vertical_bound_mm=116-arm*Math.Sin(Math.PI/12)-14-(166.878-Lift),
             mast_radial_bound_mm=Math.Sqrt(postX*postX+postY*postY)-Reach-radius,
@@ -126,10 +128,12 @@ internal sealed partial class Builder {
         Require(doc.EditRebuild3()&&mast.IsFixed(),"Reset mast");CheckPosition(mast,VehicleSpec.postX,y,-s.Lift);
     }
     internal static object VehicleBuild(string dir,VehicleSpec v){
+        string manifest=null;
         using(var b=new Builder(dir)){
             var p=new PivotSpec(new J());
             b.FuelLog("Start vehicle build");b.VehicleFrame(v);b.PivotParts(p);b.PivotGroups(p);b.VehicleAttach(v);b.VerifyPivot(p,v);
+            if(v.drawings)manifest=b.MakeDrawings(v.guard.radius);
         }
-        return new {model=v.guard==null?"vehicle_sweep":"guard_vehicle",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=24};
+        return new {drawings=manifest,model=v.drawings?"vehicle_drawings":v.guard==null?"vehicle_sweep":"guard_vehicle",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=24};
     }
 }
