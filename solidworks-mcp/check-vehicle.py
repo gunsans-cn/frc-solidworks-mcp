@@ -44,7 +44,7 @@ def identify(path,data):
         a=src['mesh']
         b=[op(a[k]*t[j]+a[k+1]*t[j+3]+a[k+2]*t[j+6] for k in range(0,len(a),3))+1000*t[j+9] for op in (min,max) for j in range(3)]
         parts[i['instance']]=(src['volume_mm3'],b,i['key'])
-    need(len(parts)==(53 if 'G_Hood' in data['parts'] else 50)==len(data['poses']),'Unexpected instance count')
+    need(len(parts)==(60 if 'D_Belt' in data['parts'] else 53 if 'G_Hood' in data['parts'] else 50)==len(data['poses']),'Unexpected instance count')
     matched={}
     worst=[0,0]
     while it.More():
@@ -112,7 +112,7 @@ def check(root):
     # Independent conservative envelopes from actual STEP bounds in the neutral position.
     moving={n:v for n,v in parts.items() if 'P_Pitch-' in n}
     frame={n:v for n,v in parts.items() if 'V_Chassis-' in n}
-    need(len(moving)==4 and len(frame)==(30 if spec.get('guard') else 27),'Unexpected groups')
+    need(len(moving)==4 and len(frame)==(37 if spec.get('transmission') else 30 if spec.get('guard') else 27),'Unexpected groups')
     def maxabs(b,i,origin=0):
         return max(abs(b[i]-origin),abs(b[i+3]-origin))
     reach=max(math.hypot(maxabs(b,0),maxabs(b,1),maxabs(b,2,116)) for _,_,b in moving.values())

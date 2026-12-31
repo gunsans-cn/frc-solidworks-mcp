@@ -79,8 +79,9 @@ def make(root,out):
     g=json.loads((root/'geometry.json').read_text(encoding='utf8'))
     count=Counter(m['key'] for m in g['poses'])
     p=info['pad']
+    powered='D_Belt' in count
     guarded='G_Hood' in count
-    if (len(count)!=(28 if guarded else 26) or sum(count.values())!=(53 if guarded else 50) or sum(count.values())!=info['valid_solids'] or count['V_Pad']!=1 or
+    if (len(count)!=(31 if powered else 28 if guarded else 26) or sum(count.values())!=(60 if powered else 53 if guarded else 50) or sum(count.values())!=info['valid_solids'] or count['V_Pad']!=1 or
         [p[k] for k in ['width_mm','depth_mm','radius_mm','thickness_mm']]!=[160,160,10,6.35] or
         p['holes_mm']!=[[x,y,6.6] for x in (20,140) for y in (20,140)] or
         abs(g['parts']['V_Pad']['volume_mm3']-p['volume_mm3'])>.001):raise ValueError('Unexpected pad or assembly revision')
@@ -99,6 +100,9 @@ def make(root,out):
         w.writerow(['模型版本','文件','几何实例数','类别','采购状态','零件 SHA256'])
         for k,n in sorted(count.items()):
             kind='外购候选（简化安装包络）' if k=='G_REV1916' else '自制候选' if k in {'G_Panel','G_Tie','G_Hood','V_Pad','V_Riser','P_Arm','P_Deck','P_Fork','P_Base','P_Bridge','P_Tongue','Sideplate','Deck'} else '测试件' if k=='V_Mast' else '简化占位' if k.endswith('Envelope') or k in {'Support','Wheel','Roller'} else '未核实'
+            if k.startswith('D_'):
+                kind={'D_Shaft':'自制候选（待核公差）','D_Flange':'外购带轮组成部分（不可重复计购）',
+                      'D_Belt':'外购候选（带体包络）','D_Pulley':'外购候选（带轮包络）'}[k]
             w.writerow([rev,k+'.SLDPRT',n,kind,'待审核，不下单',digest(root/(k+'.SLDPRT'))])
     hashes={p.name:digest(p) for p in sorted(out.iterdir())}
     (out/'revision.json').write_text(json.dumps(dict(step_sha256=info['step_sha256'],revision=rev,files=hashes,order_ready=False),indent=2))

@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRC | 转台与俯仰机械限位</title>
+<style>
+*{box-sizing:border-box}body{background:#eef3f6;color:#102f42;font:16px/1.6 "Microsoft YaHei",sans-serif;margin:auto;padding:4vw;max-width:1190px}small{color:#006b63;font:600 14px monospace;letter-spacing:.08em}h1{margin:8px 0;font-size:clamp(26px,4vw,38px)}nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{border:none;padding:9px 14px;font-weight:600;cursor:pointer;background:#dce7eb;color:#103a50;border-radius:8px}button[aria-pressed=true],button:hover{background:#0b5e61;color:white}section{display:grid;grid-template-columns:1fr 340px;border-radius:14px;background:white;overflow:hidden}svg{width:100%;display:block;margin:auto;max-height:63vh}aside{padding:27px 22px}p{font-size:14px;color:#466273}b{font-variant-numeric:tabular-nums;font-size:24px}#result{background:#e6f4ef;color:#095b53;padding:12px;border-radius:7px}#result.hit{background:#ffede9;color:#a2311d}input{width:100%;accent-color:#086862;margin:18px 0}hr{border:0;border-top:1px solid #dae6eb}#pair{overflow-wrap:anywhere;font:14px/1.6 monospace;color:#27546a}#legend{font-size:14px;fill:#385366}label{display:block}footer{margin-top:16px;font-size:14px}@media(max-width:820px){section{grid-template-columns:1fr}aside{padding:18px}}
+</style>
+<small id="rev"></small><h1>转台与俯仰机械限位</h1>
+<nav id="tabs"></nav>
+<section><svg viewBox="0 0 640 470" aria-label="以限位销为参考的局部接触剖面">
+<defs><pattern width="24" height="24" id="grid" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#dde8eb"/></pattern></defs>
+<rect width="640" height="470" fill="#f6fafb"/><rect width="640" height="470" fill="url(#grid)"/>
+<g id="legend"><text x="24" y="34">局部接触剖面 · 每格 1 mm</text><text x="616" y="34" text-anchor="end">随动坐标系</text></g>
+<rect x="75" y="60" width="490" height="240" fill="#086d72" opacity=".07"/>
+<circle id="pin" cx="320" cy="204" r="96" fill="#118583" stroke="#086267" stroke-width="2"/>
+<rect id="face" x="75" y="300" width="490" height="113" fill="#264d70"/>
+<circle id="over" cx="320" cy="204" r="96" fill="#e14424" clip-path="url(#inside)"/>
+<defs><clipPath id="inside"><rect x="75" y="300" width="490" height="113"/></clipPath></defs>
+<line x1="48" y1="300" x2="592" y2="300" stroke="#142c43" stroke-dasharray="6 4"/>
+<g text-anchor="middle" fill="white" font-size="17"><text x="320" y="201" id="pinlabel">限位销 Ø8</text><text x="320" y="363" id="label"></text></g>
+<path id="measure" fill="none" stroke="#c55220" stroke-width="2"/><text id="gap" x="450" y="275" fill="#a23517" font-size="17" font-weight="bold"></text>
+<text x="320" y="449" text-anchor="middle" fill="#365465" font-size="14">只显示接触点附近的平面与销截面</text></svg>
+<aside><small id="axis"></small><label for="offset">当前位置　<b id="angle"></b></label>
+<input id="offset" type="range" min="-100" max="100" step="1" value="0">
+<nav><button data-v="-100">限位前 1°</button><button data-v="0">限位</button><button data-v="100">越界 1°</button></nav>
+<div id="result"></div><p id="source"></p><hr><p id="pair"></p></aside></section>
+<footer>图中按圆柱销和局部平面计算法向距离，负值表示穿入。仅在名义限位及向外 1° 处复算 STEP 交叠体积。机械限位允许接触，实际设计仍须考虑公差、磨损和控制余量。</footer>
+<script>
+const data=__STOPS__, $=id=>document.getElementById(id);
+let current=0;
+function position(c,t){
+ const deg=c.limit_deg+Math.sign(c.limit_deg)*t;
+ const theta=c.phase_rad+(c.yaw?1:-1)*deg*Math.PI/180;
+ const gap=c.radius_mm*Math.abs(Math.sin(theta))-c.half_mm-4;
+ return {deg,extent:c.plane_end_mm-c.radius_mm*Math.cos(theta),gap:Math.abs(gap)<1e-6?0:gap};
+}
+function draw(){
+ const c=data.items[current],t=Number($('offset').value)/100,{deg,extent,gap}=position(c,t);
+ $('face').setAttribute('width',Math.min(490,245+24*extent));
+ $('axis').textContent=(c.yaw?'回转':'俯仰')+'　/　限位 '+c.limit_deg+'°';
+ $('angle').textContent=deg.toFixed(2)+'°';
+ $('label').textContent=c.yaw?'回转挡舌':'俯仰臂';
+ const y=204-gap*24;
+ for(const k of ['pin','over'])$(k).setAttribute('cy',y);
+ $('pinlabel').setAttribute('y',y+6);
+ const cut=300-gap*24;
+ $('measure').setAttribute('d','M320 '+cut+'H428V300H413');
+ $('gap').textContent=gap.toFixed(3)+' mm';
+ $('result').className=gap<0?'hit':'';
+ $('result').textContent=gap<0?'越界 · 局部穿入':gap===0?'到达限位 · 名义接触':'限位前 · 局部分离';
+ $('source').textContent=t===0||t===1?'STEP 实体交叠 '+(t===0?c.limit_mm3:c.probe_mm3).toFixed(4)+' mm³':'当前角度仅计算局部法向距离。';
+ $('pair').textContent=c.moving+' × '+c.pin;
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',Number(b.dataset.v)===t*100);
+}
+$('rev').textContent='FRC　 /　 STEP　'+data.rev;
+data.items.forEach((c,i)=>{
+ const b=document.createElement('button');
+ b.textContent=(c.yaw?'回转':'俯仰臂 '+c.moving.split('-').pop())+'　'+c.limit_deg+'°';
+ b.onclick=()=>{current=i;draw()};$('tabs').appendChild(b);
+});
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{$('offset').value=b.dataset.v;draw()};
+$('offset').oninput=draw;draw();
+</script></html>

@@ -55,10 +55,11 @@ internal sealed partial class Builder{
         Require(pair!=null&&err==1,"Synchronization mate "+err);
         doc.ClearSelection2(true);
     }
-    object VerifyDrive(TransmissionSpec spec){
+    object VerifyDrive(TransmissionSpec spec,bool chassis=false){
         var list=((object[])Assy.GetComponents(true)).Cast<IComponent2>().ToArray();
-        Require(list.Length==20&&JointCount()==29&&list.All(c=>c.GetModelDoc2()!=null&&c.GetSuppression2()==2&&
+        Require(list.Length==(chassis?37:20)&&JointCount()==(chassis?37:29)&&list.All(c=>c.GetModelDoc2()!=null&&c.GetSuppression2()==2&&
              Path.GetDirectoryName(c.GetPathName()).Equals(folder,StringComparison.OrdinalIgnoreCase)),"Transmission inventory");
+        if(chassis)VerifyChassis(list,115,440);
         var motion=list.Where(c=>new[]{"D_Shaft","Roller","D_Pulley","D_Flange"}.Contains(FuelKey(c))).ToArray();
         Require(motion.Length==10&&motion.All(c=>!c.IsFixed()),"Driven members");
         var belt=list.Single(c=>FuelKey(c)=="D_Belt");

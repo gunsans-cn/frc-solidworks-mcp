@@ -44,16 +44,43 @@ def readme(folder,rev):
 
 本包只供工程评审。需另行核对材料、公差、装拆空间、线束、紧固件、结构载荷、实物性能和当季规则。
 """
+    if spec.get('transmission'):
+        d=read('Transmission/integrated.json')
+        shaft=d['shafts'][0]
+        static=d['static']
+        motion=d['motion']['closest']
+        length=shaft['length_mm']
+        margin=shaft['margin_mm']
+        travel=d['service']['travel_y_mm']
+        text=text.replace('28 种零件和 4 个装配文件构成 53 个零件实例','31 种零件和 4 个装配文件构成 60 个零件实例')
+        text=text.replace('滚筒与双轴转台分开复测，未证明所有组件在任意联动下连续无碰撞。','SOLIDWORKS 分开复测滚筒与转台姿态。另用 STEP 做名义刚体行程分析，假设底盘系固定、轮轴同心、带体外形固定。不涵盖实际带齿、线缆、工具、公差和弹性变形。')
+        text=text.replace('三张图共 8 个视图，22 个长度类标注','四张图共 10 个视图，25 个长度类标注')
+        text=text.replace('\n\n打开原生图',f'\n| 滚筒轴 | [D_Shaft](D_Shaft-{rev}.SLDDRW) | [轴图](D_Shaft-{rev}.pdf) | 2 |\n\n打开原生图')
+        text=text.replace('## 运动边界',f'''## 传动与采购
+
+打开 [传动拆装预览](Transmission/Drive.html) 观察带轮轴向抽出。原生整车中的 V_Chassis 是刚性子装配。打开 V_Chassis.SLDASM 后可拖动轴检查同步转动。37 个底盘实例有 37 个配合。只驱动一根轴，五个测试姿态下十个运动件同相。带体固定，齿形、张紧、驱动电机和轴端锁紧件尚未建模。
+
+- [整车采购候选](Transmission/Purchase.csv)合并三个厂商料号。四片挡边已经包含在两只带轮中。GuideReview 内的轴承表是同一批轴承的验证依据，不重复计购。
+- [轴端轮廓 DXF](Transmission/D_Shaft-{rev}.dxf)用六条直线和六段原圆弧表示端面，原点在轴心。仅表示截面，未包含加工路径、端部锁紧或公差。
+- [轴下料复核](Transmission/Shaft-cut.csv)给出两根成品长 {length:.3f} mm 的轴。按间隔 0.5 mm 和锁紧预留 3 mm 算，余量为 {margin:.4f} mm。轴与孔名义对边均为 12.7 mm，尚未确定配合公差。
+- [整车检查](Transmission/integrated.json)在零位检查全部 {static['total_pairs']} 对刚体，包围盒排除 {static['excluded_by_bounds']} 对，其余计算实体交叠。其中 117 对传动与回转、俯仰件在指定行程内的竖向间距下界，最小下界约 {motion['vertical_lower_mm']:.3f} mm。
+- [全行程逐对记录](Transmission/Motion-pairs.csv)按刚体相对位置、回转对称、包络和机械限位分别计算。回转 ±60°，俯仰 −15° 至 +30°。允许名义接触，空白间距表示未量化。[六组限位局部预览](Transmission/Stops.html)可查看各限位前、接触和越界的区别。各向外多转 1° 后均检出交叠。
+- 假设外侧固定件已移除，带与轮组沿 +Y 移动 {travel:.4f} mm，整个抽出包络距最近障碍物 0.5 mm。人为内移 1 mm 后出现两处轴承重叠。没有验证工具空间或线束。
+
+## 运动边界''')
     if any(not (folder/link).is_file() for link in re.findall(r'\]\(([^)]+)\)',text)):
         raise ValueError('Dangling file link')
     (folder/'说明.md').write_text(text,encoding='utf8')
 
-def bundle(source,bearing,folder):
+def bundle(source,bearing,folder,exe=None):
     if folder.exists():raise FileExistsError(folder)
     run('check-drawings','check',source)
     native=json.loads((source/'drawings.json').read_text(encoding='utf8'))
+    powered='D_Shaft.SLDPRT' in native['inputs']
+    if powered and not (exe and exe.is_file()):raise ValueError('Pass --exe for integrated selection')
     folder.mkdir()
     names=list(native['inputs'])+list(native['files'])+['guard.json','inspection.json','geometry.json','build.log','drawings.json']
+    if powered:names.append('chassis.json')
     for n in names:
         if Path(n).name!=n or (source/n).resolve().parent!=source.resolve():raise ValueError('Unexpected path')
         shutil.copyfile(source/n,folder/n)
@@ -64,6 +91,7 @@ def bundle(source,bearing,folder):
     run('vehicle-sheet','make',folder,folder/'Review')
     run('check-vehicle-sheet','check',folder,folder/'Review')
     run('check-panel-webs','check',folder,folder/'PanelReview')
+    if powered:run('check-integrated','check',folder,exe,folder/'Transmission')
     (folder/'Vehicle.html').write_text(run('vehicle-view','generate',folder),encoding='utf8')
     run('check-drawings','check',folder)
     readme(folder,native['revision'])
@@ -86,7 +114,8 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser()
     for key in ('build','bearing','folder'):ap.add_argument(key,type=Path)
     ap.add_argument('--zip',type=Path)
+    ap.add_argument('--exe',type=Path)
     a=ap.parse_args()
     if a.zip and a.zip.exists():raise FileExistsError(a.zip)
-    bundle(a.build,a.bearing,a.folder)
+    bundle(a.build,a.bearing,a.folder,a.exe)
     if a.zip:archive(a.folder,a.zip)

@@ -18,9 +18,9 @@ def call(name,err=False,**kw):
     assert r['isError']==err,val
     return val
 try:
-    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.13.0'
+    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.14.0'
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    assert len(request('tools/list',{})['tools'])==24
+    assert len(request('tools/list',{})['tools'])==25
     for w in [178,184,220]:
         for x in [4,6,10]:
             a=call('fuel_plan',inside_width_mm=w,compression_mm=x)

@@ -68,7 +68,7 @@ def sub(parts,poses,sku,body):
             need(v<.00001,'Vendor clash '+n+' '+m)
             checks.append(dict(instance=m,key=k,gap_mm=gap,overlap_mm3=v))
         for k,d in [('Shaft',.025),('G_Panel',0)]:
-            c,=[e for e in checks if e['key']==k]
+            c,=[e for e in checks if e['key']==k or (k=='Shaft' and e['key']=='D_Shaft')]
             need(abs(c['gap_mm']-d)<.0001,'Seat or shaft clearance '+n)
         rows.append(dict(instance=n,nearby=checks))
     return rows

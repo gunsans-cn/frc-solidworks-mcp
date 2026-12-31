@@ -22,17 +22,17 @@ internal sealed partial class Builder {
         doc=null;sk=null;list=null;owned.Clear();
         GC.Collect();GC.WaitForPendingFinalizers();
     }
-    string MakeDrawings(double radius){
+    string MakeDrawings(double radius,TransmissionSpec drive=null){
         FuelLog("Preparing native drawings");
         UnloadSample();
         var model=Path.Combine(folder,"FRC_VehicleSweep.STEP");
         string fingerprint=Fingerprint(model),rev=fingerprint.Substring(0,12).ToUpperInvariant();
-        var names=new[]{"G_Panel","V_Pad","G_Hood"};
+        var names=drive==null?new[]{"G_Panel","V_Pad","G_Hood"}:new[]{"G_Panel","V_Pad","G_Hood","D_Shaft"};
         var inputs=Directory.GetFiles(folder).Where(p=>new[]{".SLDPRT",".SLDASM",".STEP"}.Contains(Path.GetExtension(p).ToUpperInvariant())).ToDictionary(p=>Path.GetFileName(p),p=>Fingerprint(p));
         var sheets=new List<object>();
         var files=new Dictionary<string,string>();
         foreach(string name in names){
-            var item=new NativeSheet(this,name,rev,radius).Create();
+            var item=new NativeSheet(this,name,rev,radius,drive==null?0:480+drive.extension).Create();
             sheets.Add(item);
             UnloadSample();
             foreach(var ext in new[]{".SLDDRW",".pdf"}){
@@ -50,7 +50,8 @@ internal sealed partial class Builder {
     sealed class NativeSheet {
         readonly Builder owner;
         readonly string name,path,rev;
-        readonly bool panel,hood;
+        readonly bool panel,hood,shaft;
+        readonly double length;
         readonly double radius;
         IModelDoc2 part;
         IModelDoc2 drawing;
@@ -59,7 +60,8 @@ internal sealed partial class Builder {
         readonly List<double> expected=new List<double>();
         readonly List<object> stages=new List<object>();
         IDrawingDoc Draw{get{return (IDrawingDoc)drawing;}}
-        internal NativeSheet(Builder b,string id,string revision,double inner){
+        internal NativeSheet(Builder b,string id,string revision,double inner,double axle){
+            shaft=id=="D_Shaft";length=axle;
             owner=b;name=id;rev=revision;panel=id=="G_Panel";hood=id=="G_Hood";
             path=Path.Combine(owner.folder,name+".SLDPRT");radius=inner;
         }
@@ -129,14 +131,22 @@ internal sealed partial class Builder {
             rule(10,42,410,42);rule(10,261,410,261);
             foreach(double x in new[]{155.0,246,309,353})rule(x,10,x,42);
             drawing.ClearSelection2(true);
-            Note(20,279,6,"FRC    /    "+(hood?"CYLINDRICAL GUIDE":panel?"ROLLER SIDE PANEL":"PIVOT MOUNT PLATE"));
+            Note(20,279,6,"FRC    /    "+(shaft?"ROLLER DRIVE SHAFT":hood?"CYLINDRICAL GUIDE":panel?"ROLLER SIDE PANEL":"PIVOT MOUNT PLATE"));
             Note(273,278,4,"DESIGN REVIEW    /    NOT FOR FABRICATION");
             Note(20,36,3.5,"PART   /   "+name);Note(20,24,4,"MATERIAL AND TOLERANCES TBD");
             Note(163,36,3.5,"STEP REVISION");Note(163,24,5,rev);
             Note(253,36,3.5,"UNITS");Note(253,24,5,"mm");
             Note(316,36,3.5,"SHEET");Note(316,24,5,"A3");
-            Note(360,36,3.5,"QUANTITY");Note(360,24,5,panel?"2":"1");
-            if(hood){
+            Note(360,36,3.5,"QUANTITY");Note(360,24,5,(panel||shaft)?"2":"1");
+            if(shaft){
+                Note(25,245,4,"END PROFILE   /   5 : 1");
+                Note(25,133,4,"SIDE   /   1 : 2");
+                Note(202,228,4,"ROUNDED HEX   /   6 FLATS");
+                Note(202,210,3.5,"Stock diameter 13.70 mm. Retain original corner arcs.");
+                Note(202,195,3.5,"Opposing faces 12.70 mm apart at three orientations.");
+                Note(202,180,3.5,"Verify actual pulley and bearing fits before cutting.");
+                Note(202,165,3.5,"Axial retention hardware and tolerances TBD.");
+            }else if(hood){
                 Note(25,242,4,"END PROFILE   /   1 : 1");
                 Note(25,143,4,"SIDE   /   1 : 2");
                 Note(274,223,4,"FORMED SHEET   /   3.175 mm");
@@ -164,14 +174,27 @@ internal sealed partial class Builder {
             sheet=Draw.IGetCurrentSheet();
             sheet.SheetFormatVisible=false;
             Draw.AutomaticViewUpdate=true;
-            var main=ViewAt(2,137,hood?211:149,1);
-            var side=ViewAt(4,hood?145:277,hood?80:149,hood?.5:1);
-            if(!hood)ViewAt(7,351,187,.32);
+            var main=shaft?ViewAt(2,105,194,5):ViewAt(2,137,hood?211:149,1);
+            var side=shaft?ViewAt(4,210,100,.5):ViewAt(4,hood?145:277,hood?80:149,hood?.5:1);
+            if(!hood&&!shaft)ViewAt(7,351,187,.32);
             sheet=Draw.IGetCurrentSheet();
             Require(sheet.SetScale(1,1,false,false),"Set sheet scale");
             drawing.ForceRebuild3(false);
             owner.WithDims(()=>{
-                if(hood){
+                if(shaft){
+                    Measure(main,'V',12.7,47,194,Line(1,-6.35),Line(1,6.35));
+                    var arc=edges.First(e=>{
+                        var c=e.IGetCurve();
+                        if(!c.IsCircle()||!Eq(((double[])c.CircleParams)[2],0))return false;
+                        var a=Point(e.GetStartVertex());var b=Point(e.GetEndVertex());
+                        return a[0]+b[0]<-.012;
+                    });
+                    Measure(main,'R',6.85,154,237,arc);
+                    var rail=edges.Where(e=>e.IGetCurve().IsLine()&&
+                        Eq(Math.Abs(Point(e.GetStartVertex())[2]-Point(e.GetEndVertex())[2])*1000,length))
+                        .OrderByDescending(e=>Point(e.GetStartVertex())[0]).ThenBy(e=>Point(e.GetStartVertex())[1]).First();
+                    Measure(side,'H',length,210,69,rail);
+                }else if(hood){
                     HoodAngle(main);
                     Measure(main,'R',radius,115,149,Ring(0,0,radius));
                     Measure(main,'R',radius+3.175,216,242,Ring(0,0,radius+3.175),null,3);
@@ -234,9 +257,9 @@ internal sealed partial class Builder {
                     else numbers.Add(dd.GetDimension2(0).SystemValue*1000);
                 }
             }
-            var goal=expected.Select(x=>x+(hood&&x<200||panel&&Eq(x,radius-.25)||(!panel&&!hood&&Eq(x,6.35))?delta:0)).OrderBy(x=>x).ToArray();
+            var goal=expected.Select(x=>x+(hood&&x<200||panel&&Eq(x,radius-.25)||(shaft&&Eq(x,length))||(!shaft&&!panel&&!hood&&Eq(x,6.35))?delta:0)).OrderBy(x=>x).ToArray();
             numbers.Sort();
-            Require(views.Count==(hood?2:3)&&numbers.Count==goal.Length&&numbers.Zip(goal,Eq).All(x=>x),
+            Require(views.Count==(hood||shaft?2:3)&&numbers.Count==goal.Length&&numbers.Zip(goal,Eq).All(x=>x),
                 state+" dimension mismatch "+string.Join(",",numbers)+" vs "+string.Join(",",goal));
             Require(angular.Count==angles.Count&&angular.Zip(angles,Eq).All(x=>x),"Angular dimension mismatch "+string.Join(",",numbers));
             stages.Add(new {state,views,dimensions_mm=numbers,angles_deg=angles});
@@ -259,9 +282,9 @@ internal sealed partial class Builder {
             owner.Reopen(native);drawing=owner.doc;
             Inspect("reopened",0);
             part=Draw.IGetFirstView().IGetNextView().ReferencedDocument;owner.owned.Add(part);
-            string key=panel?"Curve0@SK_Seat":hood?"Curve0@Layout":"D1@Pad";
+            string key=shaft?"D1@Shaft":panel?"Curve0@SK_Seat":hood?"Curve0@Layout":"D1@Pad";
             double changed=hood||panel?(radius>=113?-1:1):.5;
-            double start=panel?2*(radius-.25):hood?2*radius:6.35;
+            double start=shaft?length:panel?2*(radius-.25):hood?2*radius:6.35;
             Change(key,start+(hood||panel?2:1)*changed);
             Inspect("changed",changed);
             Change(key,start);

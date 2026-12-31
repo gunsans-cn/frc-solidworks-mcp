@@ -20,8 +20,9 @@ def check(root,folder):
     for name,h in meta['files'].items():
         require(Path(name).name==name and digest(folder/name)==h,'Revision mismatch '+name)
     rows=list(csv.reader((folder/'BOM.csv').open(encoding='utf-8-sig')))[1:]
+    powered=audit['valid_solids']==60
     guarded=audit['valid_solids']==53
-    require(len(rows)==(28 if guarded else 26) and sum(int(row[2]) for row in rows)==(53 if guarded else 50)==audit['valid_solids'],'BOM totals')
+    require(len(rows)==(31 if powered else 28 if guarded else 26) and sum(int(row[2]) for row in rows)==(60 if powered else 53 if guarded else 50)==audit['valid_solids'],'BOM totals')
     actual=Counter(i['key'] for i in read(root/'geometry.json')['poses'])
     for row in rows:
         require(row[0]==rev and Path(row[1]).name==row[1] and digest(root/row[1])==row[-1],'BOM file mismatch')

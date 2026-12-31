@@ -73,7 +73,7 @@ internal sealed partial class Builder{
         if(chassis)Chassis(115,440);
         Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0,"Guard assembly rebuild");
         doc.ShowNamedView2("",7);doc.ViewZoomtofit2();
-        if(t!=null)VerifyDrive(t);
+        if(t!=null)VerifyDrive(t,chassis);
         else VerifyModule(115,440,6.35,chassis,null,true);
         FuelLog("Drive solved and checked");
     }

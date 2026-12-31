@@ -45,7 +45,7 @@ def separation(boxes,replacement,center):
     tops={}
     for n in replacement:
         b=boxes[n]
-        if n.startswith('D_Belt'):
+        if n.split('/')[-1].startswith('D_Belt'):
             tops[n]=b[5]
         else:
             x,_,z=min(center,key=lambda v:abs(v[0]-(b[0]+b[3])/2))
@@ -155,6 +155,8 @@ def view(out,parts,base,motion):
     renderer=renderer.replace('scale=guide?', 'scale=zoom*(guide?').replace('h/745);','h/745));')
     renderer=renderer.replace('guide?-6.35','guide&&zoom>1?232:guide?-6.35')
     page=Path(__file__).with_name('drive-template.html').read_text(encoding='utf-8-sig')
+    page=page.replace('standoff_mm:105','standoff_mm:'+str(float(base.get('standoff_mm',105))))
+    page=page.replace('>10 mm</strong>', '>'+format(base['candidate_margin_mm']+9.1375,'.6g')+' mm</strong>')
     data=dict(poses=poses,gap=math.floor(motion['closest']['vertical_lower_mm']*100)/100,travel=round(base['travel_y_mm'],5),margin=round(base['candidate_margin_mm'],5))
     (out/'Drive.html').write_text(page.replace('__RENDER__',renderer).replace('__DATA__',json.dumps(data,separators=(',',':')).replace('<',r'\u003c')),encoding='utf8')
 

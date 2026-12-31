@@ -10,7 +10,9 @@ internal sealed class VehicleSpec {
     internal readonly double height,postY;
     internal readonly GuideSpec guard;
     internal readonly bool drawings;
-    internal VehicleSpec(J a,bool guarded=false,bool native=false){
+    internal readonly TransmissionSpec drive;
+    internal VehicleSpec(J a,bool guarded=false,bool native=false,bool powered=false){
+        if(powered)drive=new TransmissionSpec(a);
         drawings=native;
         if(guarded)guard=new GuideSpec(a);
         height=Precise.Read(a,"standoff",105,102,155);
@@ -47,7 +49,7 @@ internal sealed class VehicleSpec {
             lower_bound_mm=rows.Min(r=>r[2])};
     }
     internal object Summary(){
-        return new {profile="vehicle_sweep",native_sheets=drawings?new[]{"G_Panel","V_Pad","G_Hood"}:new string[0],guard=guard==null?null:guard.Summary(),standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
+        return new {profile="vehicle_sweep",transmission=drive==null?null:drive.Summary(),native_sheets=drive!=null?new[]{"G_Panel","V_Pad","G_Hood","D_Shaft"}:drawings?new[]{"G_Panel","V_Pad","G_Hood"}:new string[0],guard=guard==null?null:guard.Summary(),standoff_mm=height,mast_y_mm=postY,mast_x_mm=postX,mast_radius_mm=radius,arm_length_mm=arm,
             battery_top_mm=166.878-Lift,tilt_floor_bound_mm=116-arm*Math.Sin(Math.PI/12)-14,
             arm_to_battery_vertical_bound_mm=116-arm*Math.Sin(Math.PI/12)-14-(166.878-Lift),
             mast_radial_bound_mm=Math.Sqrt(postX*postX+postY*postY)-Reach-radius,
@@ -57,7 +59,7 @@ internal sealed class VehicleSpec {
     }
 }
 internal sealed partial class Builder {
-    void ReloadFrame(){
+    void ReloadFrame(TransmissionSpec drive){
         Guard();
         var list=(object[])app.GetDocuments();
         Require(list.Length==app.GetDocumentCount()&&list.Cast<IModelDoc2>().All(d=>owned.Contains(d)&&
@@ -72,8 +74,14 @@ internal sealed partial class Builder {
         Require(err==0&&doc!=null,"Frame reopen "+err);
         owned.Add(doc);Guard();
         Assy.ResolveAllLightWeightComponents(false);
-        Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0&&JointCount()==18,"Frame rebuild");
-        VerifyModule(115,440,6.35,true,null,true);
+        Require(doc.ForceRebuild3(false)&&doc.Extension.NeedsRebuild2==0&&JointCount()==(drive==null?18:37),"Frame rebuild");
+        if(drive==null)VerifyModule(115,440,6.35,true,null,true);
+        else{
+            var samples=VerifyDrive(drive,true);
+            File.WriteAllText(Path.Combine(folder,"chassis.json"),DetailJson.Serialize(new{
+                parameters=drive.Summary(),parts=37,mates=37,samples,
+                scope="Reopened V_Chassis; roller axes linked by angular mate. Vehicle level keeps chassis rigid."}));
+        }
         FuelLog("Chassis reloaded and drive retested");
     }
     void VehicleFrame(VehicleSpec s){
@@ -83,15 +91,15 @@ internal sealed partial class Builder {
             Round(name,od/1000,depth/1000,id/1000);Save(name);
             CheckVolume(Math.PI*(od*od-id*id)*depth/4);
         };
-        if(s.guard!=null){GuideParts(s.guard);GuardDriveParts();}
+        if(s.guard!=null){GuideParts(s.guard);GuardDriveParts(s.drive==null?0:s.drive.extension);if(s.drive!=null)TransmissionParts();}
         else{
             Plate(.115,.025,.06,.028575,.00635);CheckPitch(pitch,28.575);Save("Sideplate");
             make("Shaft",12.7,length+40,0);make("Roller",50,length,12.7);make("Support",28.575,6.35,12.7);
         }
         FrameParts(pitch,length,files,tests,make);
         if(s.guard!=null){
-            GuardModule(true);RecordGroup("V_Chassis",30,18);
-            ReloadFrame();
+            GuardModule(true,s.drive);RecordGroup("V_Chassis",s.drive==null?30:37,s.drive==null?18:37);
+            ReloadFrame(s.drive);
         }else{
             Assemble(pitch,length,12.7,6.35,true);
             VerifyModule(pitch,length,6.35,true);RecordGroup("V_Chassis",27,18);
@@ -107,8 +115,29 @@ internal sealed partial class Builder {
         Round("Witness",.006,(s.Lift+220)/1000);Register("V_Mast",.86,.16,.1);
         FuelLog("Frame ready");
     }
+    void ReloadVehicleGroups(){
+        // Start the upper-level assembly from saved native references only.
+        UnloadSample();
+        foreach(string name in new[]{"V_Chassis","P_Yaw","P_Pitch","P_Base","P_Thrust","P_Post","V_Mast","V_Pad","V_Riser"}){
+            int kind=name=="V_Chassis"||name=="P_Yaw"||name=="P_Pitch"?2:1;
+            string file=Path.Combine(folder,name+(kind==2?".SLDASM":".SLDPRT"));
+            int err=0,warn=0;
+            doc=app.OpenDoc6(file,kind,1,"",ref err,ref warn) as IModelDoc2;
+            Require(err==0&&doc!=null&&String.Equals(doc.GetPathName(),file,StringComparison.OrdinalIgnoreCase),"Group reopen "+name);
+            owned.Add(doc);Guard();
+            if(kind==2){
+                Assy.ResolveAllLightWeightComponents(false);
+                var children=FuelComponents(false);
+                Require(children.Length==(name=="V_Chassis"?37:name=="P_Yaw"?9:4),"Missing components "+name);
+                foreach(var c in children)Require(c.GetModelDoc2()!=null&&c.GetSuppression2()==2&&
+                    String.Equals(Path.GetDirectoryName(c.GetPathName()),folder,StringComparison.OrdinalIgnoreCase),"External component "+c.Name2);
+            }
+        }
+        FuelLog("Verified saved chassis, yaw and pitch references");
+    }
     void VehicleAttach(VehicleSpec s){
-        PivotTop(true);
+        if(s.drive!=null)ReloadVehicleGroups();
+        PivotTop(true);FuelLog("Top pivot solved");
         var body=Place("V_Chassis",0,0,0,false,false,true);
         body.Transform2=(MathTransform)((IMathUtility)app.GetMathUtility()).CreateTransform(
             new double[]{1,0,0,0,0,1,0,-1,0,-.310,.225,(26.825-s.Lift)/1000,1,0,0,0});
@@ -116,7 +145,8 @@ internal sealed partial class Builder {
         foreach(double x in new[]{-60.0,60})foreach(double y in new[]{-60.0,60})Place("V_Riser",x,y,-s.Lift,true);
         Place("V_Pad",0,0,-6.35,true);
         Place("V_Mast",VehicleSpec.postX,s.postY,-s.Lift,true);
-        Require(doc.ForceRebuild3(false)&&JointCount()==4&&ClashCount()==0,"Initial vehicle interference");
+        Require(doc.ForceRebuild3(false)&&JointCount()==4,"Initial vehicle rebuild");
+        PivotClashes(new string[0]);FuelLog("Top assembly clear at home");
         doc.ShowNamedView2("",7);doc.ViewZoomtofit2();
         Reopen(Save("FRC_VehicleSweep"));FuelLog("Vehicle assembly reopened");
     }
@@ -131,9 +161,15 @@ internal sealed partial class Builder {
         string manifest=null;
         using(var b=new Builder(dir)){
             var p=new PivotSpec(new J());
-            b.FuelLog("Start vehicle build");b.VehicleFrame(v);b.PivotParts(p);b.PivotGroups(p);b.VehicleAttach(v);b.VerifyPivot(p,v);
-            if(v.drawings)manifest=b.MakeDrawings(v.guard.radius);
+            try{
+                b.FuelLog("Start vehicle build");
+                b.VehicleFrame(v);b.PivotParts(p);b.PivotGroups(p);b.VehicleAttach(v);b.VerifyPivot(p,v);
+                if(v.drawings)manifest=b.MakeDrawings(v.guard.radius,v.drive);
+            }catch(Exception e){
+                b.FuelLog("Incomplete: "+e.Message);
+                throw;
+            }
         }
-        return new {drawings=manifest,model=v.drawings?"vehicle_drawings":v.guard==null?"vehicle_sweep":"guard_vehicle",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=24};
+        return new {drawings=manifest,model=v.drive!=null?"integrated_vehicle":v.drawings?"vehicle_drawings":v.guard==null?"vehicle_sweep":"guard_vehicle",parameters=v.Summary(),primary=Path.Combine(dir,"FRC_VehicleSweep.SLDASM"),samples=25};
     }
 }

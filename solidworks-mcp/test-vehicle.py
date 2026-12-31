@@ -7,21 +7,23 @@ ap.add_argument('--root',type=Path,default=Path('outputs/FRC-Vehicle'))
 ap.add_argument('--build',action='store_true')
 ap.add_argument('--guard',action='store_true')
 ap.add_argument('--drawings',action='store_true')
+ap.add_argument('--integrated',action='store_true')
 args=ap.parse_args()
+args.drawings=args.drawings or args.integrated
 args.guard=args.guard or args.drawings
 proc=subprocess.Popen([str(args.exe.resolve())],stdin=-1,stdout=-1,encoding='utf8',env=dict(os.environ,FRC_SW_OUTPUT_DIR=str(args.root.resolve())))
 def req(method,**params):
     proc.stdin.write(json.dumps(dict(jsonrpc='2.0',id=1,method=method,params=params))+'\n')
     proc.stdin.flush()
     return json.loads(proc.stdout.readline())['result']
-def call(bad=False,name='drawing_plan' if args.drawings else 'guard_plan' if args.guard else 'vehicle_plan',**kw):
+def call(bad=False,name='integrated_plan' if args.integrated else 'drawing_plan' if args.drawings else 'guard_plan' if args.guard else 'vehicle_plan',**kw):
     r=req('tools/call',name='sw_frc_'+name,arguments=kw)
     d=json.loads(r['content'][0]['text'])
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.13.0'
-    assert len(req('tools/list')['tools'])==24
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.14.0'
+    assert len(req('tools/list')['tools'])==25
     for h in [102,105,155]:
         for y in [105,110,155]:
             p=call(standoff_mm=h,mast_y_mm=y)
@@ -41,15 +43,19 @@ try:
         assert choice['part']['sku']=='REV-21-1916-PK4' and choice['packs']==1 and choice['surplus']==0
         for radius in (108,112,114):
             p=call(inner_radius_mm=radius)
-            assert p['parameters']['native_sheets']==(['G_Panel','V_Pad','G_Hood'] if args.drawings else [])
+            assert p['parameters']['native_sheets']==(['G_Panel','V_Pad','G_Hood','D_Shaft'] if args.integrated else ['G_Panel','V_Pad','G_Hood'] if args.drawings else [])
             g=p['parameters']['guard']
-            assert p['model']==('vehicle_drawings' if args.drawings else 'guard_vehicle') and g['inner_radius_mm']==radius
+            assert p['model']==('integrated_vehicle' if args.integrated else 'vehicle_drawings' if args.drawings else 'guard_vehicle') and g['inner_radius_mm']==radius
             assert g['tie_clearance_lower_mm']>0 and g['roller_radial_clearance_lower_mm']>0
             assert abs(g['remaining_floor_mm']-4.35)<1e-8
         for bad in (107.99,114.01,True,'112'):
             call(True,inner_radius_mm=bad)
     else:
         call(True,inner_radius_mm=112)
+    if args.integrated:
+        for n in [10,15,20]:
+            assert call(extension_mm=n)['parameters']['transmission']['shaft_length_mm']==480+n
+        for bad in (9.9,21,True,'10'):call(True,extension_mm=bad)
     print('Vehicle plan PASS',flush=True)
     if args.build:
         plan=call()
@@ -58,7 +64,7 @@ try:
         assert root.parent==args.root.resolve()
         data=json.loads((root/'inspection.json').read_text())
         assert data['spec']==plan['parameters'] and data['mates']==4
-        assert len(list(root.glob('*.SLDPRT')))==(28 if args.guard else 26) and len(list(root.glob('*.SLDASM')))==4
+        assert len(list(root.glob('*.SLDPRT')))==(31 if args.integrated else 28 if args.guard else 26) and len(list(root.glob('*.SLDASM')))==4
         if args.guard:
             gd=json.loads((root/'guard.json').read_text())
             assert gd['spec']==data['spec']['guard'] and 19<gd['reduction_percent']<21
