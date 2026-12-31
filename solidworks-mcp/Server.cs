@@ -8,7 +8,7 @@ using System.Globalization;
 using J = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Server {
-    const string Version="1.17.0";
+    const string Version="1.18.0";
     static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
     static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
     static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }
@@ -20,6 +20,26 @@ internal static class Server {
         });
     }
     static void Define() {
+        var axisCoord=new {type="number",minimum=-100000,maximum=100000};
+        var meshTolerance=new {type="number",minimum=0,maximum=5};
+        var overlap=new {type="number",minimum=.001,maximum=100};
+        Tool("sw_frc_spur_select","Rank historical VEXpro 20 DP gear pairs for a repeated reduction stage. Specify whole-train target ratio, per-stage center distance and tooth face midplane offset. Assumes hex downstream of a Falcon adapter. Adapter stack is required hex engagement including gear and driven accessories, window is available overall adapter length. Does not verify stock or load capacity.",true,
+            new J{{"shaft_profile",new{type="string",@enum=new[]{"hex","rounded_hex","round","unknown","falcon_spline"}}},
+                {"shaft_nominal_mm",new{type="number",minimum=.1,maximum=100}},
+                {"adapter_window_mm",new{type="number",minimum=0,maximum=500}},{"adapter_stack_mm",new{type="number",minimum=0,maximum=500}},
+                {"driver_material",new{type="string",@enum=new[]{"steel","aluminum","any"}}},
+                {"stage_count",new{type="integer",minimum=1,maximum=5}},{"target_ratio",new{type="number",minimum=1,maximum=3000}},
+                {"ratio_error_pct",new{type="number",minimum=0,maximum=100}},{"center_mm",new{type="number",minimum=1,maximum=2000}},
+                {"center_tolerance_mm",meshTolerance},{"max_od_mm",new{type="number",minimum=1,maximum=500}},
+                {"face_offset_mm",new{type="number",minimum=-500,maximum=500}},{"min_overlap_mm",overlap}},
+            "shaft_profile","driver_material","stage_count","target_ratio","ratio_error_pct","center_mm","center_tolerance_mm","max_od_mm","face_offset_mm","min_overlap_mm");
+        Tool("sw_frc_spur_audit","Check 1-5 successive parallel-axis spur stages. Supply alternating driver/driven pairs. U,V are shaft centers in one transverse plane, axial is the tooth midplane along the common axis. Optional body width assumes a symmetric hub. Input coordinates are an independent motor/shaft datum. Millimeters.",true,
+            new J{{"input_u_mm",axisCoord},{"input_v_mm",axisCoord},{"center_tolerance_mm",meshTolerance},
+                {"coax_tolerance_mm",meshTolerance},{"min_overlap_mm",overlap},
+                {"placements",new{type="array",minItems=2,maxItems=10,items=new{type="object",additionalProperties=false,
+                    properties=new J{{"sku",S("VEXpro historical SKU")},{"u_mm",axisCoord},{"v_mm",axisCoord},{"axial_mm",axisCoord},{"body_width_mm",new{type="number",minimum=.001,maximum=500}}},
+                    required=new[]{"sku","u_mm","v_mm","axial_mm"}}}}},
+            "input_u_mm","input_v_mm","center_tolerance_mm","coax_tolerance_mm","min_overlap_mm","placements");
         Tool("sw_frc_ball_surface_check","Sweep one FRC ball along XYZ centers against one fixed mesh in mm. Triangles are flat [ax,ay,az,bx,by,bz,cx,cy,cz] rows. Max 500000 segment-triangle pairs. Returns minimum gap and witness. No CAD changes.",true,
             new J{{"diameter_mm",new{type="number",minimum=1,maximum=1000}},
             {"centers_mm",new{type="array",minItems=1,maxItems=256,items=new{type="array",minItems=3,maxItems=3,items=new{type="number",minimum=-100000,maximum=100000}}}},
@@ -127,11 +147,13 @@ internal static class Server {
         var a=p.ContainsKey("arguments")?(J)p["arguments"]:new J();
         dynamic schema=catalog[name]["inputSchema"];
         if(a==null || a.Keys.Except(((J)schema.properties).Keys).Any() || ((string[])schema.required).Except(a.Keys).Any())throw new ArgumentException("Invalid argument names");
-        foreach(var k in a.Keys)if(!k.EndsWith("_mm")&&!k.EndsWith("_teeth")&&k!="value"&&k!="limit"&&k!="offset"&&k!="seconds"&&k!="quantity"&&(!(a[k] is string)||String.IsNullOrWhiteSpace((string)a[k])||((string)a[k]).Length>512))throw new ArgumentException("Invalid "+k);
+        foreach(var k in a.Keys)if(!(name=="sw_frc_spur_audit"&&k=="placements")&&!(name=="sw_frc_spur_select"&&(k=="stage_count"||k=="target_ratio"||k=="ratio_error_pct"))&&!k.EndsWith("_mm")&&!k.EndsWith("_teeth")&&k!="value"&&k!="limit"&&k!="offset"&&k!="seconds"&&k!="quantity"&&(!(a[k] is string)||String.IsNullOrWhiteSpace((string)a[k])||((string)a[k]).Length>512))throw new ArgumentException("Invalid "+k);
         int limit=Integer(a,"limit",40,1,100),offset=Integer(a,"offset",0,0,100000);
         string filter=a.ContainsKey("filter")?(string)a["filter"]:"";
         var content=new List<object>();
-        if(name=="sw_frc_ball_surface_check")content.Add(Text(new BallSweep().Check(a)));
+        if(name=="sw_frc_spur_select")content.Add(Text(Spur.Select(a)));
+        else if(name=="sw_frc_spur_audit")content.Add(Text(Spur.Audit(a)));
+        else if(name=="sw_frc_ball_surface_check")content.Add(Text(new BallSweep().Check(a)));
         else if(name=="sw_frc_ball_path_check")content.Add(Text(BallPath.Check(a)));
         else if(name=="sw_frc_transmission_plan")content.Add(Text(Design.TransmissionPlan(a)));
         else if(name=="sw_frc_belt_select")content.Add(Text(BeltSelection.Select(a,Integer(a,"driver_teeth",0,1,500),Integer(a,"driven_teeth",0,1,500))));

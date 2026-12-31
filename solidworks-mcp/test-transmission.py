@@ -15,8 +15,8 @@ def call(bad=False,name='sw_frc_transmission_plan',**values):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.17.0'
-    assert len(req('tools/list')['tools'])==28
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.18.0'
+    assert len(req('tools/list')['tools'])==30
     for length in (10,12,20):
         p=call(extension_mm=length)
         assert p['parameters']['margin_mm']>0 and p['parameters']['shaft_length_mm']==480+length

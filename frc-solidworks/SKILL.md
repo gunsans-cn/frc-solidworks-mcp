@@ -24,6 +24,8 @@ description: "仅用于 FIRST Robotics Competition (FRC) 机器人机械设计�
 
 - **旋转底座与俯仰机构**。相机支架先查[双轴配合与限位验证](references/pivot.md)。用 `sw_frc_pivot_plan` 规划，按用户要求用 `sw_frc_build` 新建。报告受测姿态和越界碰撞对，区分机械挡块、软件限位及连续运动验证。
 
+- **绞盘、直齿减速与花键转接**。先读[直齿减速级与绞盘接口](references/spur.md)。用 `sw_frc_spur_select` 选同系列重复减速级，用 `sw_frc_spur_audit` 对照实际轴心、齿宽中面及前后级同轴关系。名义速比、齿面相位和真实传力分别复核。
+
 - **标准件选型与备料**。轴承先查[轴承选型与采购复核](references/bearings.md)，调用 `sw_frc_bearing_select`。分开报告名义匹配、资料不足、明确不匹配。包装数量只作为采购草案。其余标准件仍按厂商图纸和实物核实。
 
 - **真实整车、储球和多球交接**。先查[多球交接](references/ball-path.md)。分清隐藏备选件、轻化件和压缩件。用 `sw_frc_ball_path_check` 检查同一工况的球心轨迹。用 `sw_frc_ball_surface_check` 筛查球与固定三角面的连续间隙，回到原生面复核。不要把占位球数量当成储球容量。

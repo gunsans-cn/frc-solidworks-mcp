@@ -22,8 +22,8 @@ def call(bad=False,name='integrated_plan' if args.integrated else 'drawing_plan'
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.17.0'
-    assert len(req('tools/list')['tools'])==28
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.18.0'
+    assert len(req('tools/list')['tools'])==30
     for h in [102,105,155]:
         for y in [105,110,155]:
             p=call(standoff_mm=h,mast_y_mm=y)

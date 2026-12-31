@@ -1,0 +1,316 @@
+{
+  "vendor": "VEXpro",
+  "drawing": "VEXpro-Gears-Hex-0500 Rev4",
+  "date": "2018-11-01",
+  "page": 67,
+  "source": "https://www.chiefdelphi.com/uploads/short-url/8TbLiQjKTjIkXZtbHZ5HKyDmVYJ.pdf#page=67",
+  "source_type": "Archived vendor drawing in a third-party compilation. Supply status unverified.",
+  "dp": 20,
+  "nominal_shaft_af_in": 0.5,
+  "body_in": 0.498,
+  "face_under_30_in": 0.475,
+  "face_30_plus_in": 0.375,
+  "items": [
+    {
+      "sku": "217-3209",
+      "teeth": 18,
+      "material": "aluminum",
+      "pitch_in": 0.9,
+      "od_in": 1.0
+    },
+    {
+      "sku": "217-2702",
+      "teeth": 20,
+      "material": "aluminum",
+      "pitch_in": 1.0,
+      "od_in": 1.1
+    },
+    {
+      "sku": "217-5462",
+      "teeth": 22,
+      "material": "aluminum",
+      "pitch_in": 1.1,
+      "od_in": 1.2
+    },
+    {
+      "sku": "217-2704",
+      "teeth": 24,
+      "material": "aluminum",
+      "pitch_in": 1.2,
+      "od_in": 1.3
+    },
+    {
+      "sku": "217-5465",
+      "teeth": 26,
+      "material": "aluminum",
+      "pitch_in": 1.3,
+      "od_in": 1.4
+    },
+    {
+      "sku": "217-5467",
+      "teeth": 28,
+      "material": "aluminum",
+      "pitch_in": 1.4,
+      "od_in": 1.5
+    },
+    {
+      "sku": "217-2705",
+      "teeth": 30,
+      "material": "aluminum",
+      "pitch_in": 1.5,
+      "od_in": 1.6
+    },
+    {
+      "sku": "217-5470",
+      "teeth": 32,
+      "material": "aluminum",
+      "pitch_in": 1.6,
+      "od_in": 1.7
+    },
+    {
+      "sku": "217-2706",
+      "teeth": 34,
+      "material": "aluminum",
+      "pitch_in": 1.7,
+      "od_in": 1.8
+    },
+    {
+      "sku": "217-3214",
+      "teeth": 36,
+      "material": "aluminum",
+      "pitch_in": 1.8,
+      "od_in": 1.9
+    },
+    {
+      "sku": "217-5471",
+      "teeth": 38,
+      "material": "aluminum",
+      "pitch_in": 1.9,
+      "od_in": 2.0
+    },
+    {
+      "sku": "217-2708",
+      "teeth": 40,
+      "material": "aluminum",
+      "pitch_in": 2.0,
+      "od_in": 2.1
+    },
+    {
+      "sku": "217-3216",
+      "teeth": 42,
+      "material": "aluminum",
+      "pitch_in": 2.1,
+      "od_in": 2.2
+    },
+    {
+      "sku": "217-2710",
+      "teeth": 44,
+      "material": "aluminum",
+      "pitch_in": 2.2,
+      "od_in": 2.3
+    },
+    {
+      "sku": "217-5472",
+      "teeth": 46,
+      "material": "aluminum",
+      "pitch_in": 2.3,
+      "od_in": 2.4
+    },
+    {
+      "sku": "217-3218",
+      "teeth": 48,
+      "material": "aluminum",
+      "pitch_in": 2.4,
+      "od_in": 2.5
+    },
+    {
+      "sku": "217-3572",
+      "teeth": 50,
+      "material": "aluminum",
+      "pitch_in": 2.5,
+      "od_in": 2.6
+    },
+    {
+      "sku": "217-5473",
+      "teeth": 52,
+      "material": "aluminum",
+      "pitch_in": 2.6,
+      "od_in": 2.7
+    },
+    {
+      "sku": "217-3573",
+      "teeth": 54,
+      "material": "aluminum",
+      "pitch_in": 2.7,
+      "od_in": 2.8
+    },
+    {
+      "sku": "217-5474",
+      "teeth": 56,
+      "material": "aluminum",
+      "pitch_in": 2.8,
+      "od_in": 2.9
+    },
+    {
+      "sku": "217-5475",
+      "teeth": 58,
+      "material": "aluminum",
+      "pitch_in": 2.9,
+      "od_in": 3.0
+    },
+    {
+      "sku": "217-3574",
+      "teeth": 60,
+      "material": "aluminum",
+      "pitch_in": 3.0,
+      "od_in": 3.1
+    },
+    {
+      "sku": "217-5476",
+      "teeth": 62,
+      "material": "aluminum",
+      "pitch_in": 3.1,
+      "od_in": 3.2
+    },
+    {
+      "sku": "217-3575",
+      "teeth": 64,
+      "material": "aluminum",
+      "pitch_in": 3.2,
+      "od_in": 3.3
+    },
+    {
+      "sku": "217-3223",
+      "teeth": 66,
+      "material": "aluminum",
+      "pitch_in": 3.3,
+      "od_in": 3.4
+    },
+    {
+      "sku": "217-5477",
+      "teeth": 68,
+      "material": "aluminum",
+      "pitch_in": 3.4,
+      "od_in": 3.5
+    },
+    {
+      "sku": "217-3576",
+      "teeth": 72,
+      "material": "aluminum",
+      "pitch_in": 3.6,
+      "od_in": 3.7
+    },
+    {
+      "sku": "217-5478",
+      "teeth": 74,
+      "material": "aluminum",
+      "pitch_in": 3.7,
+      "od_in": 3.8
+    },
+    {
+      "sku": "217-5479",
+      "teeth": 76,
+      "material": "aluminum",
+      "pitch_in": 3.8,
+      "od_in": 3.9
+    },
+    {
+      "sku": "217-5480",
+      "teeth": 78,
+      "material": "aluminum",
+      "pitch_in": 3.9,
+      "od_in": 4.0
+    },
+    {
+      "sku": "217-5481",
+      "teeth": 80,
+      "material": "aluminum",
+      "pitch_in": 4.0,
+      "od_in": 4.1
+    },
+    {
+      "sku": "217-5482",
+      "teeth": 82,
+      "material": "aluminum",
+      "pitch_in": 4.1,
+      "od_in": 4.2
+    },
+    {
+      "sku": "217-3577",
+      "teeth": 84,
+      "material": "aluminum",
+      "pitch_in": 4.2,
+      "od_in": 4.3
+    },
+    {
+      "sku": "217-5460",
+      "teeth": 18,
+      "material": "steel",
+      "pitch_in": 0.9,
+      "od_in": 1.0
+    },
+    {
+      "sku": "217-5461",
+      "teeth": 20,
+      "material": "steel",
+      "pitch_in": 1.0,
+      "od_in": 1.1
+    },
+    {
+      "sku": "217-5463",
+      "teeth": 22,
+      "material": "steel",
+      "pitch_in": 1.1,
+      "od_in": 1.2
+    },
+    {
+      "sku": "217-5464",
+      "teeth": 24,
+      "material": "steel",
+      "pitch_in": 1.2,
+      "od_in": 1.3
+    },
+    {
+      "sku": "217-5466",
+      "teeth": 26,
+      "material": "steel",
+      "pitch_in": 1.3,
+      "od_in": 1.4
+    },
+    {
+      "sku": "217-5468",
+      "teeth": 28,
+      "material": "steel",
+      "pitch_in": 1.4,
+      "od_in": 1.5
+    },
+    {
+      "sku": "217-5469",
+      "teeth": 30,
+      "material": "steel",
+      "pitch_in": 1.5,
+      "od_in": 1.6
+    }
+  ],
+  "adapter": {
+    "vendor": "AndyMark",
+    "source": "https://andymark.com/products/falcon-500-spline-to-1-2-in-hex-shaft-adapter",
+    "drawing": "https://documents.andymark.com/568298fd27a59c649ffbd00d04772a7467cc38cc6a64a9a66aeae2d5cc46dbce/am-4187%20Falcon%20500%20Spline%20to%20500%20Hex%20Adapter%20WEBPRINT.PDF",
+    "step": "https://documents.andymark.com/bc97ca4316fd999ef9b371b41cc01c2db82b85ff7bddcf6d74176b4456877180/am-4187%20Spline%20to%20500%20Hex.STEP",
+    "sha256": "bc97ca4316fd999ef9b371b41cc01c2db82b85ff7bddcf6d74176b4456877180",
+    "input": "Falcon spline",
+    "output_hex_mm": 12.7,
+    "variants": [
+      {
+        "sku": "am-4187",
+        "length_mm": 25.4,
+        "verified_step": true
+      },
+      {
+        "sku": "am-4187_short",
+        "length_mm": 12.7,
+        "verified_step": false
+      }
+    ]
+  }
+}
