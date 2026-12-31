@@ -18,8 +18,8 @@ def call(bad=False,name='pivot_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.15.0'
-    assert len(req('tools/list')['tools'])==26
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.16.0'
+    assert len(req('tools/list')['tools'])==27
     for n in [132,148,165]:
         p=call(arm_length_mm=n)
         assert p['parameters']['arm_length_mm']==n

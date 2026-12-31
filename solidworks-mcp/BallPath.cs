@@ -5,12 +5,12 @@ using J = System.Collections.Generic.Dictionary<string,object>;
 
 // Synchronised samples. Between frames each centre follows a straight segment.
 internal static class BallPath {
-    static IList List(object value,int min,int max,string label) {
+    internal static IList List(object value,int min,int max,string label) {
         var list=value as IList;
         if(list==null||list.Count<min||list.Count>max)throw new ArgumentException(label+" count must be "+min+".."+max);
         return list;
     }
-    static double Number(object v,double lo,double hi) {
+    internal static double Number(object v,double lo,double hi) {
         if(!(v is int||v is long||v is decimal||v is double))throw new ArgumentException("Expected numeric millimetres");
         double x=Convert.ToDouble(v);
         if(!(x>=lo&&x<=hi))throw new ArgumentException("Value outside permitted mm range");

@@ -26,7 +26,7 @@ description: "仅用于 FIRST Robotics Competition (FRC) 机器人机械设计�
 
 - **标准件选型与备料**。轴承先查[轴承选型与采购复核](references/bearings.md)，调用 `sw_frc_bearing_select`。分开报告名义匹配、资料不足、明确不匹配。包装数量只作为采购草案。其余标准件仍按厂商图纸和实物核实。
 
-- **真实整车、储球和多球交接**。先查[多球交接](references/ball-path.md)。分清隐藏备选件、轻化件和压缩件。用 `sw_frc_ball_path_check` 检查同一工况的球心轨迹。不要把占位球数量当成储球容量。
+- **真实整车、储球和多球交接**。先查[多球交接](references/ball-path.md)。分清隐藏备选件、轻化件和压缩件。用 `sw_frc_ball_path_check` 检查同一工况的球心轨迹。用 `sw_frc_ball_surface_check` 筛查球与固定三角面的连续间隙，回到原生面复核。不要把占位球数量当成储球容量。
 
 - **多层装配与 FUEL 发射器**。先读[分层装配与送球交接](references/fuel.md)。对 2026 FRC 泡沫球固定式两级对轮样机，用 `sw_frc_fuel_plan` 检查轮隙、导向与无接触区。用户要求生成时用 `sw_frc_build`。区分零件种类、实例、子装配和真实配合。单列传动简化、球的接触条件和待测项目。
 
