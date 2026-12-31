@@ -85,3 +85,7 @@ Open the generated Vehicle.html to compare the two post positions. Transmission/
 This is an engineering review tool. Before fabricating parts, verify material, fits, fasteners, loads and service access. Check the current FIRST manual separately for competition compliance. The server runs locally, but a connected AI client may receive model data and screenshots. Use copies when testing edits.
 
 Useful contributions include reproducible clearance failures, supplier drawing corrections and test cases for other SOLIDWORKS configurations. Include the software version, input parameters, expected result and observed result. Use a minimal example you have permission to share. Keep private team designs and third-party CAD out of issues and pull requests.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
