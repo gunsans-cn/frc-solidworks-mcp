@@ -100,7 +100,7 @@ internal sealed partial class Builder {
         doc.ShowNamedView2("",7);doc.ViewZoomtofit2();
         Reopen(Save("FRC_CascadeLift"));
     }
-    static string LiftHash(string path){
+    internal static string LiftHash(string path){
         using(var h=System.Security.Cryptography.SHA256.Create())
         using(var stream=File.OpenRead(path))return BitConverter.ToString(h.ComputeHash(stream)).Replace("-","");
     }

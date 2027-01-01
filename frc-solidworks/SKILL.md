@@ -24,6 +24,7 @@ description: "仅用于 FIRST Robotics Competition (FRC) 机器人机械设计�
 
 - **旋转底座与俯仰机构**。相机支架先查[双轴配合与限位验证](references/pivot.md)。用 `sw_frc_pivot_plan` 规划，按用户要求用 `sw_frc_build` 新建。报告受测姿态和越界碰撞对，区分机械挡块、软件限位及连续运动验证。
 
+- **MK5n 底盘**。新建 MK5n 时先读[安装孔与转向复核](references/mk5n.md)，用 `sw_frc_mk5n_plan` 核对本地 A/B 版本及轴距。电机试装与编码器安装分别验收。
 - **舵轮底盘和安装接口**。优先读[舵轮车架与安装复核](references/perimeter.md)。用 `sw_frc_perimeter_plan` 构建带孔空心梁、角件与套筒的独立车架。分开报告车架重开、真实模块静态试装、轮胎转向包络和紧固件可装性。
 
 - **原生两级减速器**。见[共轴传动样件](references/compound.md)。用 `sw_frc_compound_plan` 规划，核对实际齿数、三轴联动、截面间隙与错相碰撞。

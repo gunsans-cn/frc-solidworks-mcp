@@ -46,8 +46,8 @@ def call(bad=False,name='compound_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.19.0'
-    assert len(req('tools/list')['tools'])==32
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert len(req('tools/list')['tools'])==33
     for n in (20,24,26):
         for b in (.08,.12,.2):
             plan=call(pinion_teeth=n,backlash_mm=b)

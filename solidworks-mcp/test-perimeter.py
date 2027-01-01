@@ -33,8 +33,8 @@ def call(bad=False,name='perimeter_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.19.0'
-    assert len(req('tools/list')['tools'])==32
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert len(req('tools/list')['tools'])==33
     for l in (560,736.6,840):
         for w in (560,685.8,840):
             plan=call(length_mm=l,width_mm=w)

@@ -67,14 +67,18 @@ internal sealed partial class Builder {
         GroupDrill("Mounts",5.4,PerimeterSpec.Pattern.SelectMany(x=>new[]{XY(x,15.875),XY(15.875,x)}).ToList());
         GroupDrill("Relief",12,new List<double[]>{XY(14,14),XY(39,13),XY(13,39)});
         Register("S_Corner",.06,.65,.62);
-        New(false);o=Datum();sk.AddToDB=false;Relation("sgFIXED",o);
+        PerimeterLink();
+        Round("Sleeve",.008,.0508,.0054);Register("S_Sleeve",.92,.59,.13);
+    }
+    void PerimeterLink(){
+        New(false);var o=Datum();sk.AddToDB=false;Relation("sgFIXED",o);
         Polygon(new[]{XY(0,0),XY(25.4,0),XY(76.2,25.4),XY(76.2,50.8),XY(25.4,76.2),XY(0,76.2)},o,"B");
         Finish("BridgeWeb",.003175);
         Rounds("Corners",6,6,(x,y)=>true);
         GroupDrill("BridgeMounts",5.4,new List<double[]>{XY(12.7,12.7),XY(12.7,63.5),XY(38.1,38.1),XY(63.5,38.1)});
         GroupDrill("Relief",19.05,new List<double[]>{XY(17.5,38.1)});
         Register("S_Link",.06,.65,.62);
-        Round("Sleeve",.008,.0508,.0054);Register("S_Sleeve",.92,.59,.13);
+
     }
     void FramePlace(string key,double x,double y,double z,int turn){
         var c=Place(key,x,y,z,false);

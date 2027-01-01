@@ -18,6 +18,7 @@ internal static class Design {
         internal Envelope envelope;
         internal FuelSpec fuel;
         internal PivotSpec pivot;
+        internal Mk5Plan mk5;
         internal PerimeterSpec perimeter;
         internal CompoundSpec compound;
         internal LiftSpec lift;
@@ -33,6 +34,11 @@ internal static class Design {
     internal static object VehiclePlan(J a,bool guarded=false,bool drawings=false,bool powered=false){
         pending=null;var s=new VehicleSpec(a,guarded,drawings,powered);
         pending=new Spec{kind=powered?"integrated_vehicle":drawings?"vehicle_drawings":guarded?"guard_vehicle":"vehicle_sweep",vehicle=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
+        return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
+    }
+    internal static object Mk5nPlan(J a){
+        pending=null;var s=new Mk5Plan(a);
+        pending=new Spec{kind="mk5n_frame",mk5=s,token=Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddMinutes(5)};
         return new {model=pending.kind,parameters=s.Summary(),pending.token,expires_utc=pending.expires.ToString("o")};
     }
     internal static object PerimeterPlan(J a){
@@ -140,6 +146,7 @@ internal static class Design {
         try{
             if(s.transmission!=null)return Builder.TransmissionBuild(target,s.transmission);
             if(s.vehicle!=null)return Builder.VehicleBuild(target,s.vehicle);
+            if(s.mk5!=null)return Builder.BuildMk5(target,s.mk5);
             if(s.perimeter!=null)return Builder.BuildPerimeter(target,s.perimeter);
             if(s.compound!=null)return Builder.BuildCompound(target,s.compound);
             if(s.lift!=null)return Builder.BuildLift(target,s.lift);
