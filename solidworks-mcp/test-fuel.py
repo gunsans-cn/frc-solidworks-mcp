@@ -1,4 +1,5 @@
 """Protocol tests. Pass --build to start an isolated SOLIDWORKS instance for one new assembly."""
+from mcp_version import VERSION
 import argparse,json,os,subprocess
 from pathlib import Path
 ap=argparse.ArgumentParser(description=__doc__)
@@ -18,7 +19,7 @@ def call(name,err=False,**kw):
     assert r['isError']==err,val
     return val
 try:
-    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.20.0'
+    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']==VERSION
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     assert len(request('tools/list',{})['tools'])==33
     for w in [178,184,220]:

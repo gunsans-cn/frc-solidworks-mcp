@@ -1,4 +1,5 @@
 """Offline selector regression and independent open-belt calculation."""
+from mcp_version import VERSION
 import json,sys,subprocess,runpy,math
 from pathlib import Path
 calc=runpy.run_path(str(Path(__file__).resolve().parents[1]/'frc-solidworks/scripts/belt.py'))['evaluate']
@@ -21,7 +22,7 @@ def run(bad=False,**kw):
             assert len({i['part']['sku'] for status in d[k].values() for i in status})==13
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     x=run()
     b,=x['belts']

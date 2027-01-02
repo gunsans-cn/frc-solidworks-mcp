@@ -1,4 +1,5 @@
 """Plan-only unless --build. Optional --root sets a parent directory for fresh samples."""
+from mcp_version import VERSION
 from pathlib import Path
 import os,sys,json,subprocess,argparse
 ap=argparse.ArgumentParser()
@@ -18,7 +19,7 @@ def call(bad=False,name='pivot_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for n in [132,148,165]:
         p=call(arm_length_mm=n)

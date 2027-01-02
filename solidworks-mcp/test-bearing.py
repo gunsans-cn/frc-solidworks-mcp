@@ -1,4 +1,5 @@
 """Run offline against the executable. No SOLIDWORKS process is started."""
+from mcp_version import VERSION
 import json,sys,subprocess
 from pathlib import Path
 proc=subprocess.Popen([sys.argv[1]],stdin=-1,stdout=-1,encoding='utf8')
@@ -19,7 +20,7 @@ def run(bad=False,**kw):
 def ids(d):
     return [m['part']['sku'] for m in d['matches']]
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     t=run()
     assert ids(t)==['REV-21-1915-PK4'] and t['matches'][0]['packs']==3 and t['matches'][0]['surplus']==3

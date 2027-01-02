@@ -1,0 +1,25 @@
+name: Feature request / 功能建议
+description: Propose a change to an FRC design workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: FRC use case / 使用场景
+      description: What mechanism or team task is blocked today?
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Inputs and constraints / 输入与约束
+      description: Include units, supported revisions and public source links where applicable. No private files.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance test / 验收方式
+      description: Give a passing case and a mismatch the tool should reject.
+    validations:
+      required: true

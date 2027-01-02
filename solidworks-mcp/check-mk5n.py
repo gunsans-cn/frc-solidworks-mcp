@@ -24,13 +24,43 @@ def sweep(body,x,y):
         peak=max(peak,x-a,d-x,y-b,e-y)
     return peak,(peak+.0001)/math.cos(math.pi/48)
 
+EXPECTED = {
+    "FRC_MK5n.SLDASM", "FRC_MK5n.STEP", "LayoutA.x_t", "LayoutB.x_t",
+    "mk5n-poses.json", "MK5n_A.SLDPRT", "MK5n_B.SLDPRT", "N_End.SLDPRT",
+    "N_Side.SLDPRT", "S_Bridge.SLDPRT", "S_Link.SLDPRT",
+}
+
+
+def verify_inputs(folder):
+    rec = json.loads((folder / "mk5n.json").read_text(encoding="utf-8-sig"))
+    recorded = rec["sha256"]
+    if not isinstance(recorded, dict) or set(recorded) != EXPECTED:
+        raise ValueError("Expected exactly the 11 MK5n build inputs and outputs")
+    for name in sorted(EXPECTED):
+        path = folder / name
+        if path.resolve().parent != folder.resolve():
+            raise ValueError(f"External reference: {name}")
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest().upper()
+        if recorded[name] != digest:
+            raise ValueError(f"Revision mismatch: {name}")
+    poses = json.loads((folder / "mk5n-poses.json").read_text(encoding="utf-8-sig"))
+    rows = poses["rows"]
+    expected = sorted(["MK5n_A", "MK5n_B", "N_End", "N_Side", "S_Link"] * 2 + ["S_Bridge"])
+    if sorted(row["key"] for row in rows) != expected or len({row["id"] for row in rows}) != 11:
+        raise ValueError("Unexpected assembly instances")
+    if poses["clashes"] != 0 or poses["mates"] != 8:
+        raise ValueError("Native fit or mate check failed")
+    for row in rows:
+        module = row["key"].startswith("MK5n_")
+        if row["solids"] != (10 if module else 1) or (module and row["state"] != 3):
+            raise ValueError(f"Invalid body count or free module: {row['id']}")
+    return rec
+
+
 def audit(folder,write):
     if not __debug__:raise RuntimeError('Assertions required')
-    rec=json.loads((folder/'mk5n.json').read_text(encoding='utf-8-sig'))
-    for name,digest in rec['sha256'].items():
-        assert name==Path(name).name and hashlib.sha256((folder/name).read_bytes()).hexdigest().upper()==digest
-    for name in ['FRC_MK5n.SLDASM','FRC_MK5n.STEP','mk5n-poses.json','LayoutA.x_t','LayoutB.x_t']:
-        assert name in rec['sha256']
+    rec=verify_inputs(folder)
     spec=rec['spec']
     L,W=spec['length_mm'],spec['width_mm']
     reader=STEPControl_Reader()

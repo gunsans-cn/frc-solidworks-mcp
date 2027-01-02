@@ -1,0 +1,28 @@
+name: Bug report / 缺陷
+description: Report a reproducible modeling, planning, or verification failure.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic inputs. Remove credentials, local paths, supplier files and private team geometry. 请勿上传队内模型、厂商文件或个人信息。
+  - type: textarea
+    id: environment
+    attributes:
+      label: Revision and environment / 版本与环境
+      description: Include the commit or release, OS, Python and SOLIDWORKS service pack if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal reproduction / 最短复现步骤
+      description: Include the tool name, sanitized parameters, units and command.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Expected and observed results / 预期与实测
+      description: Identify the failing step, evidence type, errors and affected components.
+    validations:
+      required: true

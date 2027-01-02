@@ -1,4 +1,5 @@
 """Exercise the two-stage plan, optionally build a new assembly or verify an existing report."""
+from mcp_version import VERSION
 from pathlib import Path
 import csv,hashlib,os,sys,json,subprocess,argparse,math
 
@@ -46,7 +47,7 @@ def call(bad=False,name='compound_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for n in (20,24,26):
         for b in (.08,.12,.2):

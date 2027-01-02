@@ -8,7 +8,7 @@ using System.Globalization;
 using J = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Server {
-    const string Version="1.20.0";
+    const string Version="1.20.1";
     static JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};
     static readonly Dictionary<string,J> catalog=new Dictionary<string,J>();
     static object S(string description) { return new { type="string",minLength=1,maxLength=512,description }; }

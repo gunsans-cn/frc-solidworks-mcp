@@ -8,3 +8,11 @@ __pycache__/
 *.STEP
 *.mp4
 .env*
+*.step
+*.stp
+*.STP
+*.x_t
+*.x_b
+*.zip
+*.pyc
+.venv/

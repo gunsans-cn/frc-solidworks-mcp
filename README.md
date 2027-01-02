@@ -6,11 +6,21 @@
 
 A local Model Context Protocol (MCP) server that helps FIRST Robotics Competition teams inspect SOLIDWORKS models, build editable mechanisms, and check whether moving parts fit together. The project pairs a Windows C# server with Python geometry checks and a [Chinese-language CAD guide](frc-solidworks/SKILL.md).
 
-[Build and test guide (中文)](solidworks-mcp/使用指南.md) · [Integrated robot walkthrough (中文)](frc-solidworks/references/integrated.md) · [v1.14.0 source](https://github.com/gunsans-cn/frc-solidworks-mcp/tree/v1.14.0)
+[Build and test guide (中文)](solidworks-mcp/使用指南.md) · [Integrated robot walkthrough (中文)](frc-solidworks/references/integrated.md) · [Changelog](CHANGELOG.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Release process](docs/releasing.md)
 
 ![CAD review model with twin rollers, a curved guide, a belt drive and a two-axis sensor mount](docs/vehicle.png)
 
 *We use this assembly to test parametric modeling, motion and clearance checks, and drawing generation. The results below describe the CAD model only.*
+
+## Current status
+
+[![CI](https://github.com/gunsans-cn/frc-solidworks-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/gunsans-cn/frc-solidworks-mcp/actions/workflows/ci.yml)
+
+The server exposes 33 tools. The [MK5n frame workflow](frc-solidworks/references/mk5n.md) uses two locally supplied SDS revisions. It checks static placement and estimates wheel and fork clearance to the outer tubes. Motors, wiring and encoder installation remain separate engineering work. The older robot example below illustrates the motion and drawing pipeline.
+
+GitHub Actions compiles the Windows server and audit utility, exercises offline MCP plans and tests Python calculations. Native rebuilds, export quality and interference checks require separate SOLIDWORKS runs. See the [test instructions](docs/development.md) for coverage and dependencies.
+
+中文入口 · [使用指南](solidworks-mcp/使用指南.md) · [开发与验证](docs/development.md) · [报告问题](CONTRIBUTING.md)
 
 ## A collision that endpoint checks missed
 

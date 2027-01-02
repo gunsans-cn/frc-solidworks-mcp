@@ -1,4 +1,5 @@
 """Protocol checks by default. --build rib|hub|pocket also starts a private CAD session and saves new files."""
+from mcp_version import VERSION
 import argparse
 import json
 import os
@@ -24,7 +25,7 @@ def call(name,error=False,**kw):
     assert r["isError"]==error,value
     return value
 try:
-    assert request("initialize",dict(protocolVersion="2025-06-18"))['serverInfo']['version']=="1.20.0"
+    assert request("initialize",dict(protocolVersion="2025-06-18"))['serverInfo']['version']==VERSION
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     assert len(request("tools/list",{})['tools'])==33
     examples=dict(rib=dict(profile="rib_plate",pitch_mm=115),hub=dict(profile="hex_hub",hex_af_mm=12.7762,bolt_circle_mm=47.625),

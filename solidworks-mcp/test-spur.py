@@ -1,4 +1,5 @@
 """Exercise spur catalog, nominal matching and mismatch checks through MCP."""
+from mcp_version import VERSION
 import json,math,subprocess,sys
 from pathlib import Path
 p = subprocess.Popen([str(Path(sys.argv[1]).resolve())],stdin=-1,stdout=-1,encoding='utf8')
@@ -22,7 +23,7 @@ def gear(s,u,v=0,x=0):
     return dict(sku=s,u_mm=u,v_mm=v,axial_mm=x)
 
 try:
-    assert request('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert request('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(request('tools/list')['tools'])==33
     c=json.loads(Path(__file__).with_name('spur20.json').read_text())
     assert len(set(g['sku'] for g in c['items']))==len(c['items'])==40

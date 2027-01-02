@@ -1,4 +1,5 @@
 """Without --build only tests the MCP planner. --build makes one new CAD part."""
+from mcp_version import VERSION
 import argparse,json,os,subprocess,math,random
 from pathlib import Path
 def H(x,y,d,r):
@@ -46,7 +47,7 @@ def check(s):
                 assert dist+1e-6>=h['radius_mm']
     assert 0<=s['saved_percent']<100
 try:
-    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']=='1.20.0'
+    assert request('initialize',dict(protocolVersion='2025-06-18'))['serverInfo']['version']==VERSION
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     assert len(request('tools/list',{})['tools'])==33
     for name,kw in cases.items():

@@ -1,4 +1,5 @@
 """Run plan tests without CAD. Use --build for a new native lift or --audit DIR to inspect a previous log."""
+from mcp_version import VERSION
 from pathlib import Path
 import csv,hashlib,os,sys,json,subprocess,argparse,math
 
@@ -62,7 +63,7 @@ def call(bad=False,name='lift_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for span in [260,360,520]:
         for travel in [160,300,360]:

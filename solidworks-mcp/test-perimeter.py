@@ -1,4 +1,5 @@
 """Exercise the swerve frame plan, optionally build a new assembly or verify an existing report."""
+from mcp_version import VERSION
 from pathlib import Path
 import csv,hashlib,os,sys,json,subprocess,argparse,math
 
@@ -33,7 +34,7 @@ def call(bad=False,name='perimeter_plan',**kw):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for l in (560,736.6,840):
         for w in (560,685.8,840):

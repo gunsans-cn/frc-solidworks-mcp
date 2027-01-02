@@ -1,4 +1,5 @@
 """Offline except --build, which uses a new native test assembly."""
+from mcp_version import VERSION
 import json,subprocess,sys,os,hashlib,math
 from pathlib import Path
 env=dict(os.environ)
@@ -15,7 +16,7 @@ def call(bad=False,name='sw_frc_transmission_plan',**values):
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for length in (10,12,20):
         p=call(extension_mm=length)

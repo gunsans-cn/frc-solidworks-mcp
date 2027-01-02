@@ -1,4 +1,5 @@
 """Vehicle planning tests. --build constructs a new CAD sample."""
+from mcp_version import VERSION
 from pathlib import Path
 import os,sys,json,subprocess,argparse
 ap=argparse.ArgumentParser()
@@ -22,7 +23,7 @@ def call(bad=False,name='integrated_plan' if args.integrated else 'drawing_plan'
     assert r['isError']==bad,d
     return d
 try:
-    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']=='1.20.0'
+    assert req('initialize',protocolVersion='2025-06-18')['serverInfo']['version']==VERSION
     assert len(req('tools/list')['tools'])==33
     for h in [102,105,155]:
         for y in [105,110,155]:
